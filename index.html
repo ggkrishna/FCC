@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foundations of Cloud Computing — Complete Interactive Study Guide (v2)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-light: #64748b;
+    --border: #e2e8f0;
+    --accent: #0f766e;
+    --accent-light: #ccfbf1;
+    --accent-hover: #115e59;
+    --secondary: #1d4ed8;
+    --secondary-light: #dbeafe;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --term-bg: #0f172a;
+    --term-ink: #e2e8f0;
+    --term-cmd: #38bdf8;
+    --term-green: #34d399;
+    --term-muted: #94a3b8;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.65;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar Navigation */
+  .sidebar {
+    width: 284px;
+    background: var(--ink);
+    color: #f8fafc;
+    padding: 24px 18px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+
+  .brand {
+    padding-bottom: 18px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 18px;
+  }
+  .brand-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: rgba(20, 184, 166, 0.2);
+    color: #5eead4;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .brand h1 {
+    font-size: 1.15rem;
+    line-height: 1.3;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .brand p {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+
+  .nav-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .nav-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    padding: 11px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.15s ease;
+  }
+  .nav-btn:hover { background: #1e293b; color: #ffffff; }
+  .nav-btn.active { background: var(--accent); color: #ffffff; font-weight: 600; }
+  .nav-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(255,255,255,0.12);
+    padding: 2px 7px;
+    border-radius: 5px;
+    min-width: 32px;
+    text-align: center;
+  }
+  .nav-btn.active .nav-badge { background: rgba(255,255,255,0.25); }
+
+  .sidebar-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #1e293b;
+    font-size: 0.75rem;
+    color: #94a3b8;
+  }
+
+  /* Main Content */
+  .main {
+    margin-left: 284px;
+    flex: 1;
+    padding: 36px 44px 64px;
+    max-width: 1140px;
+  }
+
+  .mobile-nav {
+    display: none;
+    background: var(--ink);
+    color: #fff;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  .mobile-nav select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #fff;
+    font-size: 0.92rem;
+  }
+
+  .unit-section { display: none; animation: fadeIn 0.22s ease; }
+  .unit-section.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typography */
+  .unit-header {
+    margin-bottom: 28px;
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--border);
+  }
+  .unit-kicker {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .unit-header h2 {
+    font-size: 1.9rem;
+    color: var(--ink);
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .unit-header p { color: var(--ink-muted); font-size: 1rem; }
+
+  h3 {
+    font-size: 1.22rem;
+    margin: 24px 0 12px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card > h3:first-child { margin-top: 0; }
+  h4 { font-size: 1.02rem; margin: 14px 0 8px; color: var(--ink); }
+  p { margin-bottom: 12px; }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+    margin-bottom: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .sub-box {
+    background: var(--surface-alt);
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .sub-box h4 { margin-top: 0; }
+
+  .callout {
+    border-left: 4px solid var(--accent);
+    background: #f0fdfa;
+    padding: 16px 20px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin: 16px 0;
+  }
+  .callout-title {
+    font-weight: 700;
+    color: var(--accent-hover);
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .callout.warn .callout-title { color: #92400e; }
+  .callout.danger { border-left-color: var(--danger); background: var(--danger-bg); }
+  .callout.danger .callout-title { color: var(--danger); }
+
+  /* Terminal / Code */
+  .terminal {
+    background: var(--term-bg);
+    color: var(--term-ink);
+    border-radius: 8px;
+    padding: 16px 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.86rem;
+    overflow-x: auto;
+    margin: 12px 0;
+    position: relative;
+    line-height: 1.55;
+  }
+  .terminal .prompt { color: var(--term-green); user-select: none; }
+  .terminal .cmd { color: var(--term-cmd); font-weight: 600; }
+  .terminal .comment { color: var(--term-muted); font-style: italic; }
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .copy-btn:hover { background: #334155; color: #fff; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: var(--surface-alt);
+    color: #0f766e;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.87em;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 0.91rem;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-alt);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* Interactive Widgets */
+  .fs-explorer {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .fs-tree {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fs-node {
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .fs-node:hover { border-color: var(--accent); color: var(--accent); }
+  .fs-node.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .fs-detail {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    min-height: 220px;
+  }
+
+  /* Chmod Calculator */
+  .chmod-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .chmod-col {
+    background: var(--surface-alt);
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .chmod-col label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .chmod-output {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--term-bg);
+    color: #fff;
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-family: ui-monospace, monospace;
+  }
+  .chmod-presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .pill-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .pill-btn:hover, .pill-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Search & Filter */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .search-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+  }
+
+  /* Architecture Switcher */
+  .arch-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .arch-diagram {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  /* Stepper */
+  .stepper { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .step-btn {
+    flex: 1;
+    min-width: 118px;
+    padding: 10px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .step-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Quiz */
+  .quiz-q {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .quiz-opt {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    margin: 8px 0;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.91rem;
+    color: var(--ink);
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--accent); }
+  .quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 600; }
+  .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .quiz-feedback {
+    margin-top: 10px;
+    font-size: 0.88rem;
+    padding: 10px 12px;
+    border-radius: 6px;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; background: #f1f5f9; color: var(--ink); }
+
+  /* Footer Nav */
+  .unit-nav-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-outline {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-outline:hover { background: var(--surface-alt); }
+
+  /* Key badges */
+  .kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 0.8rem;
+    font-family: ui-monospace, monospace;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  @media (max-width: 860px) {
+    body { flex-direction: column; }
+    .sidebar { display: none; }
+    .mobile-nav { display: block; }
+    .main { margin-left: 0; padding: 20px 16px 48px; }
+    .fs-explorer { grid-template-columns: 1fr; }
+    .chmod-grid { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    .sidebar, .mobile-nav, .unit-nav-footer, .copy-btn { display: none !important; }
+    .main { margin-left: 0; padding: 0; max-width: 100%; }
+    .unit-section { display: block !important; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Mobile Navigation -->
+<div class="mobile-nav">
+  <select id="mobileUnitSelect" aria-label="Select Study Unit">
+    <option value="overview">Course Roadmap &amp; Overview</option>
+    <option value="unit1">Unit 1: OS &amp; Linux Fundamentals</option>
+    <option value="unit2">Unit 2: Linux CLI Essentials</option>
+    <option value="unit3">Unit 3: Networking, Firewalls &amp; Protocols</option>
+    <option value="unit4">Unit 4: Virtualization, Containers &amp; Cloud Models</option>
+    <option value="unit5">Unit 5: SSH Keys, Auth &amp; Remote Cloud Ops</option>
+    <option value="quiz">Self-Check Quiz (15 Questions)</option>
+  </select>
+</div>
+
+<!-- Desktop Sidebar -->
+<aside class="sidebar">
+  <div class="brand">
+    <span class="brand-tag">Health Informatics &bull; v2</span>
+    <h1>Foundations of Cloud Computing</h1>
+    <p>Complete Interactive Study Guide</p>
+  </div>
+  <ul class="nav-list">
+    <li><button class="nav-btn active" data-target="overview"><span class="nav-badge">00</span> Course Roadmap</button></li>
+    <li><button class="nav-btn" data-target="unit1"><span class="nav-badge">U1</span> OS, Linux &amp; Sudo</button></li>
+    <li><button class="nav-btn" data-target="unit2"><span class="nav-badge">U2</span> CLI, Editors &amp; Tar</button></li>
+    <li><button class="nav-btn" data-target="unit3"><span class="nav-badge">U3</span> Networking &amp; Firewalls</button></li>
+    <li><button class="nav-btn" data-target="unit4"><span class="nav-badge">U4</span> Virtualization &amp; Cloud</button></li>
+    <li><button class="nav-btn" data-target="unit5"><span class="nav-badge">U5</span> SSH Keys &amp; Remote Ops</button></li>
+    <li><button class="nav-btn" data-target="quiz"><span class="nav-badge">Q</span> Self-Check Quiz (15)</button></li>
+  </ul>
+  <div class="sidebar-footer">
+    Self-contained offline guide.<br>Press <strong>Ctrl/Cmd + P</strong> to print all units.
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- ==================== OVERVIEW ==================== -->
+  <section id="overview" class="unit-section active">
+    <div class="unit-header">
+      <div class="unit-kicker">Course Overview &amp; Learning Path</div>
+      <h2>From Local Linux to Remote Cloud Servers</h2>
+      <p>A complete foundation in Linux OS, Command Line workflows, Networking, Virtualization, and Secure Remote Authentication for Health Informatics.</p>
+    </div>
+
+    <div class="card">
+      <h3>How the 5 Units Connect</h3>
+      <p>Modern healthcare analytics&mdash;whether processing Electronic Health Records (EHRs), medical imaging, or genomic pipelines&mdash;runs on remote Linux servers in the cloud. Because cloud servers run headless (no GUI), you administer, secure, and operate them over a network via the Command Line Interface.</p>
+      <svg viewBox="0 0 860 160" style="width:100%; height:auto; margin-top:12px;" role="img" aria-label="Five-unit learning progression diagram">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+          </marker>
+        </defs>
+        <g font-family="system-ui, sans-serif">
+          <rect x="10" y="22" width="142" height="114" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="81" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">UNIT 1</text>
+          <text x="81" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">OS &amp; Linux</text>
+          <text x="81" y="88" text-anchor="middle" font-size="10.5" fill="#475569">Kernel, Filesystem,</text>
+          <text x="81" y="104" text-anchor="middle" font-size="10.5" fill="#475569">sudo, apt, Daemons,</text>
+          <text x="81" y="120" text-anchor="middle" font-size="10.5" fill="#475569">chmod Permissions</text>
+
+          <line x1="152" y1="79" x2="178" y2="79" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="184" y="22" width="142" height="114" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="255" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">UNIT 2</text>
+          <text x="255" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Linux CLI</text>
+          <text x="255" y="88" text-anchor="middle" font-size="10.5" fill="#475569">Paths, Wildcards,</text>
+          <text x="255" y="104" text-anchor="middle" font-size="10.5" fill="#475569">Pipes, nano/vim,</text>
+          <text x="255" y="120" text-anchor="middle" font-size="10.5" fill="#475569">tar/gzip, $PATH</text>
+
+          <line x1="326" y1="79" x2="352" y2="79" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="358" y="22" width="142" height="114" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <text x="429" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">UNIT 3</text>
+          <text x="429" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Networking</text>
+          <text x="429" y="88" text-anchor="middle" font-size="10.5" fill="#475569">IPv4/CIDR, NAT,</text>
+          <text x="429" y="104" text-anchor="middle" font-size="10.5" fill="#475569">DNS, Ports, HTTP,</text>
+          <text x="429" y="120" text-anchor="middle" font-size="10.5" fill="#475569">Firewalls / SGs</text>
+
+          <line x1="500" y1="79" x2="526" y2="79" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="532" y="22" width="142" height="114" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <text x="603" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">UNIT 4</text>
+          <text x="603" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Virtualization</text>
+          <text x="603" y="88" text-anchor="middle" font-size="10.5" fill="#475569">Hypervisors, WSL,</text>
+          <text x="603" y="104" text-anchor="middle" font-size="10.5" fill="#475569">VirtualBox, VMs vs</text>
+          <text x="603" y="120" text-anchor="middle" font-size="10.5" fill="#475569">Containers, IaaS</text>
+
+          <line x1="674" y1="79" x2="700" y2="79" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="706" y="22" width="144" height="114" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="778" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#5eead4">UNIT 5</text>
+          <text x="778" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Cloud CLI Ops</text>
+          <text x="778" y="88" text-anchor="middle" font-size="10.5" fill="#cbd5e1">SSH Key Auth,</text>
+          <text x="778" y="104" text-anchor="middle" font-size="10.5" fill="#cbd5e1">SCP / rsync, Jobs,</text>
+          <text x="778" y="120" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Port Tunneling</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h4>CO1 &amp; CO2: Local Mastery</h4>
+        <p style="font-size:0.9rem; color:var(--ink-muted);">Manage Linux files, users (`sudo`), packages (`apt`), CLI text editors (`nano`), and clinical CSV datasets directly from the terminal.</p>
+      </div>
+      <div class="card">
+        <h4>CO3 &amp; CO4: Cloud Infrastructure</h4>
+        <p style="font-size:0.9rem; color:var(--ink-muted);">Understand IP/CIDR addressing, NAT, Cloud Firewalls, Hypervisors, Containers, and IaaS/PaaS/SaaS service models.</p>
+      </div>
+      <div class="card">
+        <h4>CO5: Secure Remote Execution</h4>
+        <p style="font-size:0.9rem; color:var(--ink-muted);">Authenticate via asymmetric SSH keys (`ed25519`), sync health datasets with `scp`/`rsync`, run persistent jobs, and tunnel web apps.</p>
+      </div>
+    </div>
+
+    <div class="unit-nav-footer">
+      <span></span>
+      <button class="btn-primary" onclick="switchUnit('unit1')">Start Unit 1: OS &amp; Linux &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== UNIT 1 ==================== -->
+  <section id="unit1" class="unit-section">
+    <div class="unit-header">
+      <div class="unit-kicker">Unit 1 &bull; Operating Systems &amp; Linux</div>
+      <h2>Operating System Concepts, Linux Administration &amp; File Management</h2>
+      <p>How an OS orchestrates hardware, why Linux powers the cloud, hierarchical file management, permissions, users (`sudo`), and package managers.</p>
+    </div>
+
+    <div class="card">
+      <h3>1.1 Core OS Functions &amp; Kernel vs. Shell</h3>
+      <p>An <strong>Operating System (OS)</strong> manages physical hardware (CPU, RAM, Disk, Network card) so applications can run safely without colliding.</p>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="sub-box">
+          <h4>Four Pillars of an OS</h4>
+          <ul style="padding-left:18px; font-size:0.91rem;">
+            <li><strong>Process Management:</strong> Schedules CPU time across competing programs and background services (<em>daemons</em>).</li>
+            <li><strong>Memory Management:</strong> Allocates RAM and isolates each program's memory space.</li>
+            <li><strong>Storage &amp; File Management:</strong> Organizes bytes on disk into hierarchical directories and files.</li>
+            <li><strong>I/O &amp; Security:</strong> Controls network cards, disks, and enforces multi-user access control.</li>
+          </ul>
+        </div>
+        <div style="background:#f0fdfa; padding:16px; border-radius:8px; border:1px solid #99f6e4;">
+          <h4 style="margin-top:0;">Kernel vs. Shell (Hospital Analogy)</h4>
+          <p style="font-size:0.91rem;">The <strong>Linux Kernel</strong> is the hospital's Chief Operations Officer allocating ICU beds (RAM), physicians (CPU), and charts (Storage).</p>
+          <p style="font-size:0.91rem; margin-bottom:0;">The <strong>Shell (CLI / Bash)</strong> is the direct intercom&mdash;fast, low-overhead, and scriptable&mdash;whereas a <strong>GUI</strong> is a visual reception desk consuming extra RAM and CPU.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>1.2 Interactive Linux Filesystem Explorer</h3>
+      <p>Linux uses a <strong>single inverted tree</strong> starting at root (<code>/</code>). Files starting with a dot (like <code>.bashrc</code> or <code>.ssh</code>) are <strong>hidden files</strong> (viewed with <code>ls -a</code>). Click any directory below:</p>
+      <div class="fs-explorer" style="margin-top:12px;">
+        <div class="fs-tree" id="fsTree">
+          <button class="fs-node active" data-dir="/">/ &nbsp;(root)</button>
+          <button class="fs-node" data-dir="/home">/home</button>
+          <button class="fs-node" data-dir="/etc">/etc</button>
+          <button class="fs-node" data-dir="/var">/var</button>
+          <button class="fs-node" data-dir="/bin">/bin &amp; /usr/bin</button>
+          <button class="fs-node" data-dir="/tmp">/tmp</button>
+        </div>
+        <div class="fs-detail" id="fsDetail"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>1.3 Users, <code>root</code>, <code>sudo</code>, Package Managers &amp; Services</h3>
+      <p>Three everyday Linux server concepts that every cloud user encounters immediately after logging into a fresh VM:</p>
+      <div class="grid-3" style="margin-top:12px;">
+        <div class="sub-box">
+          <h4><code>root</code> vs. <code>sudo</code></h4>
+          <p style="font-size:0.88rem;"><code>root</code> is the all-powerful superuser. Cloud VMs disable direct <code>root</code> login for safety. Instead, regular users prefix admin commands with <code>sudo</code> (<em>Superuser Do</em>)&mdash;following the <strong>Principle of Least Privilege</strong>.</p>
+          <code>sudo apt install python3</code>
+        </div>
+        <div class="sub-box">
+          <h4>Package Managers</h4>
+          <p style="font-size:0.88rem;">Instead of downloading <code>.exe</code> installers from websites, Linux installs verified software from central repositories via CLI.</p>
+          <ul style="padding-left:16px; font-size:0.84rem; margin-bottom:0;">
+            <li><strong>Ubuntu / Debian:</strong> <code>sudo apt update &amp;&amp; sudo apt install htop</code></li>
+            <li><strong>RHEL / Amazon Linux:</strong> <code>sudo dnf install htop</code></li>
+          </ul>
+        </div>
+        <div class="sub-box">
+          <h4>Services (Daemons)</h4>
+          <p style="font-size:0.88rem;">Background server programs (like the SSH server <code>sshd</code> or web server <code>nginx</code>) are managed by <strong>systemd</strong>.</p>
+          <code>sudo systemctl status ssh</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>1.4 Interactive Linux Permissions &amp; <code>chmod</code> Decoder</h3>
+      <p>Every file has an <strong>Owner (u)</strong>, <strong>Group (g)</strong>, and <strong>Others (o)</strong>. Permissions add up numerically: <strong>Read (r) = 4</strong>, <strong>Write (w) = 2</strong>, <strong>Execute (x) = 1</strong>. Use <code>chown user:group file</code> to change ownership.</p>
+      <div class="chmod-grid">
+        <div class="chmod-col">
+          <h4>Owner (User)</h4>
+          <label><input type="checkbox" id="u_r" checked> Read (r = 4)</label>
+          <label><input type="checkbox" id="u_w"> Write (w = 2)</label>
+          <label><input type="checkbox" id="u_x"> Execute (x = 1)</label>
+        </div>
+        <div class="chmod-col">
+          <h4>Group</h4>
+          <label><input type="checkbox" id="g_r"> Read (r = 4)</label>
+          <label><input type="checkbox" id="g_w"> Write (w = 2)</label>
+          <label><input type="checkbox" id="g_x"> Execute (x = 1)</label>
+        </div>
+        <div class="chmod-col">
+          <h4>Others (Everyone)</h4>
+          <label><input type="checkbox" id="o_r"> Read (r = 4)</label>
+          <label><input type="checkbox" id="o_w"> Write (w = 2)</label>
+          <label><input type="checkbox" id="o_x"> Execute (x = 1)</label>
+        </div>
+      </div>
+      <div class="chmod-output">
+        <div>Symbolic: <strong id="chmodSym" style="color:#5eead4;">-r--------</strong></div>
+        <div>Octal Command: <strong id="chmodCmd" style="color:#38bdf8;">chmod 400 cloud_key.pem</strong></div>
+      </div>
+      <div class="chmod-presets">
+        <button class="pill-btn" onclick="setChmod(4,0,0)">400 (SSH Private Key)</button>
+        <button class="pill-btn" onclick="setChmod(6,0,0)">600 (authorized_keys / Private CSV)</button>
+        <button class="pill-btn" onclick="setChmod(7,0,0)">700 (~/.ssh Directory)</button>
+        <button class="pill-btn" onclick="setChmod(6,4,4)">644 (Standard File)</button>
+        <button class="pill-btn" onclick="setChmod(7,5,5)">755 (Executable Script)</button>
+      </div>
+    </div>
+
+    <div class="unit-nav-footer">
+      <button class="btn-outline" onclick="switchUnit('overview')">&larr; Course Roadmap</button>
+      <button class="btn-primary" onclick="switchUnit('unit2')">Next: Unit 2 (Linux CLI) &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== UNIT 2 ==================== -->
+  <section id="unit2" class="unit-section">
+    <div class="unit-header">
+      <div class="unit-kicker">Unit 2 &bull; Command Line Interface</div>
+      <h2>Linux CLI Essentials, Text Editors, Archiving &amp; Wildcards</h2>
+      <p>Navigating directories, filtering large clinical CSVs, editing files inside a headless terminal, compressing datasets, and understanding <code>$PATH</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3>2.1 Anatomy of a Command &amp; Essential Terminal Shortcuts</h3>
+      <div class="terminal">
+        <span class="prompt">student@health-vm:~$</span> <span class="cmd">ls</span> <span style="color:#fbbf24;">-lh</span> <span style="color:#f472b6;">/home/student/clinical_data/</span>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="sub-box">
+          <h4>Absolute vs. Relative Paths</h4>
+          <ul style="padding-left:18px; font-size:0.9rem; margin-bottom:0;">
+            <li><strong>Absolute Path:</strong> Starts at root <code>/</code> (e.g., <code>/home/student/ehr.csv</code>). Works from anywhere.</li>
+            <li><strong>Relative Path:</strong> Starts from your current folder. Shortcuts: <code>.</code> (here), <code>..</code> (parent), <code>~</code> (home).</li>
+          </ul>
+        </div>
+        <div class="sub-box">
+          <h4>Time-Saving Terminal Shortcuts</h4>
+          <ul style="padding-left:18px; font-size:0.9rem; margin-bottom:0;">
+            <li><span class="kbd">Tab</span> &mdash; Auto-complete file/command names (prevents typos!).</li>
+            <li><span class="kbd">Ctrl</span>+<span class="kbd">C</span> &mdash; Immediately cancel/stop a stuck or running command.</li>
+            <li><span class="kbd">&uarr;</span> / <span class="kbd">&darr;</span> &mdash; Cycle through previous commands (or run <code>history</code>).</li>
+            <li><span class="kbd">Ctrl</span>+<span class="kbd">L</span> &mdash; Clear the terminal screen cleanly.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2.2 Searchable CLI Command Cheat Sheet</h3>
+      <div class="filter-bar">
+        <input type="text" id="cmdSearch" class="search-input" placeholder="Search commands (e.g., grep, tar, nano, csv, path)...">
+        <button class="pill-btn active" onclick="filterCmds('all', this)">All</button>
+        <button class="pill-btn" onclick="filterCmds('nav', this)">Navigation</button>
+        <button class="pill-btn" onclick="filterCmds('file', this)">File Ops</button>
+        <button class="pill-btn" onclick="filterCmds('text', this)">Clinical CSV</button>
+        <button class="pill-btn" onclick="filterCmds('archive', this)">Archive &amp; Env</button>
+      </div>
+      <table id="cmdTable">
+        <thead>
+          <tr><th>Command</th><th>Purpose</th><th>Health Informatics Example</th></tr>
+        </thead>
+        <tbody>
+          <tr data-cat="nav"><td><code>pwd</code></td><td>Print Working Directory</td><td><code>pwd</code> &rarr; <code>/home/student/study</code></td></tr>
+          <tr data-cat="nav"><td><code>ls -la</code></td><td>List all files (including hidden <code>.</code> files)</td><td><code>ls -la ~/.ssh</code></td></tr>
+          <tr data-cat="nav"><td><code>cd</code></td><td>Change Directory</td><td><code>cd ~/datasets</code> or <code>cd ..</code></td></tr>
+          <tr data-cat="file"><td><code>mkdir -p</code></td><td>Create nested directories in one step</td><td><code>mkdir -p trial_2026/{raw,cleaned}</code></td></tr>
+          <tr data-cat="file"><td><code>cp -r</code></td><td>Copy files or entire folders (<code>-r</code>)</td><td><code>cp vitals.csv backup_vitals.csv</code></td></tr>
+          <tr data-cat="file"><td><code>mv</code></td><td>Move or rename files/folders</td><td><code>mv raw.csv cleaned_ehr.csv</code></td></tr>
+          <tr data-cat="file"><td><code>rm</code></td><td>Permanently delete files (no Recycle Bin!)</td><td><code>rm temp_log.txt</code></td></tr>
+          <tr data-cat="text"><td><code>head / tail</code></td><td>Preview first or last lines of huge files</td><td><code>head -n 5 cohort_100k.csv</code></td></tr>
+          <tr data-cat="text"><td><code>wc -l</code></td><td>Count total lines (patient rows)</td><td><code>wc -l patients.csv</code></td></tr>
+          <tr data-cat="text"><td><code>grep</code></td><td>Search text/ICD-10 codes inside files</td><td><code>grep "E11" diagnoses.csv</code></td></tr>
+          <tr data-cat="archive"><td><code>tar -czvf</code></td><td>Compress a folder into a <code>.tar.gz</code> archive</td><td><code>tar -czvf dicom_study.tar.gz dicom_dir/</code></td></tr>
+          <tr data-cat="archive"><td><code>tar -xzvf</code></td><td>Extract a <code>.tar.gz</code> archive</td><td><code>tar -xzvf dicom_study.tar.gz</code></td></tr>
+          <tr data-cat="archive"><td><code>echo $PATH</code></td><td>Display folders Linux searches for commands</td><td><code>which python3</code> / <code>echo $PATH</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>2.3 Terminal Text Editors (<code>nano</code> &amp; <code>vim</code>) &amp; Archiving</h3>
+      <p>On a remote cloud VM, there is no Notepad or VS Code window. You edit scripts and config files directly inside the terminal:</p>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="sub-box">
+          <h4><code>nano</code> (Beginner-Friendly Editor)</h4>
+          <p style="font-size:0.89rem;">Run <code>nano analyze.py</code>, type normally, and use the bottom menu:</p>
+          <ul style="padding-left:18px; font-size:0.88rem; margin-bottom:0;">
+            <li><span class="kbd">Ctrl</span>+<span class="kbd">O</span> then <span class="kbd">Enter</span> &mdash; Save (Write Out)</li>
+            <li><span class="kbd">Ctrl</span>+<span class="kbd">X</span> &mdash; Exit nano</li>
+            <li><span class="kbd">Ctrl</span>+<span class="kbd">W</span> &mdash; Search inside file</li>
+          </ul>
+        </div>
+        <div class="sub-box">
+          <h4><code>vim</code> (Universal Server Editor)</h4>
+          <p style="font-size:0.89rem;">Pre-installed on virtually every Linux server. Uses two modes:</p>
+          <ul style="padding-left:18px; font-size:0.88rem; margin-bottom:0;">
+            <li>Press <span class="kbd">i</span> &mdash; Enter <strong>Insert Mode</strong> to type text.</li>
+            <li>Press <span class="kbd">Esc</span> &mdash; Return to <strong>Command Mode</strong>.</li>
+            <li>Type <code>:wq</code> + Enter (Save &amp; Quit) or <code>:q!</code> (Quit without saving).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:14px;">
+        <div class="callout-title">Why Compress Clinical Datasets Before Cloud Transfer?</div>
+        Text-based EHR CSVs and genomic FASTQ files shrink by <strong>70&ndash;85%</strong> when compressed with <code>tar -czvf cohort.tar.gz cohort_folder/</code>, cutting upload times and cloud storage costs dramatically.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2.4 Wildcards, Redirection, Pipes &amp; Environment Variables</h3>
+      <table>
+        <thead>
+          <tr><th>Feature</th><th>Symbol / Syntax</th><th>Healthcare CLI Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Wildcards</strong></td><td><code>*</code> (any chars), <code>?</code> (1 char), <code>[ ]</code> (range)</td><td><code>cp patient_202[5-6]_*.csv archive/</code></td></tr>
+          <tr><td><strong>Redirection</strong></td><td><code>&gt;</code> (overwrite), <code>&gt;&gt;</code> (append)</td><td><code>grep "ICU" visits.csv &gt; icu_only.csv</code></td></tr>
+          <tr><td><strong>Pipes</strong></td><td><code>|</code> (output of cmd1 &rarr; input of cmd2)</td><td><code>grep "Diabetes" ehr.csv | wc -l</code></td></tr>
+          <tr><td><strong>Environment Variables</strong></td><td><code>$PATH</code>, <code>$HOME</code>, <code>export VAR=val</code></td><td><code>export API_KEY="secret"</code> (configures apps without hardcoding passwords in scripts)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="unit-nav-footer">
+      <button class="btn-outline" onclick="switchUnit('unit1')">&larr; Unit 1: OS &amp; Linux</button>
+      <button class="btn-primary" onclick="switchUnit('unit3')">Next: Unit 3 (Networking) &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== UNIT 3 ==================== -->
+  <section id="unit3" class="unit-section">
+    <div class="unit-header">
+      <div class="unit-kicker">Unit 3 &bull; Networking, Firewalls &amp; Protocols</div>
+      <h2>Networking Fundamentals, NAT, CIDR &amp; Cloud Firewalls</h2>
+      <p>How machines locate each other via IP addresses, subnets, NAT, DNS, and ports&mdash;and how firewalls protect healthcare cloud servers.</p>
+    </div>
+
+    <div class="card">
+      <h3>3.1 Client&ndash;Server Flow, DNS &amp; Firewalls</h3>
+      <svg viewBox="0 0 840 155" style="width:100%; height:auto; margin-top:6px;" role="img" aria-label="Client to DNS to Firewall to Cloud VM flow">
+        <g font-family="system-ui, sans-serif">
+          <rect x="8" y="30" width="150" height="92" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+          <text x="83" y="58" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Student Laptop</text>
+          <text x="83" y="78" text-anchor="middle" font-size="10.5" fill="#475569">Private LAN IP</text>
+          <text x="83" y="96" text-anchor="middle" font-size="11" font-family="monospace" fill="#0f766e">192.168.1.14</text>
+
+          <line x1="158" y1="76" x2="212" y2="76" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="216" y="30" width="142" height="92" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <text x="287" y="58" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Router (NAT)</text>
+          <text x="287" y="78" text-anchor="middle" font-size="10.5" fill="#475569">Translates Private</text>
+          <text x="287" y="95" text-anchor="middle" font-size="10.5" fill="#475569">&harr; Public IP</text>
+
+          <line x1="358" y1="76" x2="412" y2="76" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="416" y="30" width="110" height="92" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+          <text x="471" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Internet &amp;</text>
+          <text x="471" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">DNS</text>
+
+          <line x1="526" y1="76" x2="572" y2="76" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="576" y="30" width="96" height="92" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+          <text x="624" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Firewall /</text>
+          <text x="624" y="79" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Sec Group</text>
+          <text x="624" y="99" text-anchor="middle" font-size="10" font-family="monospace" fill="#b45309">Allow :22</text>
+
+          <line x1="672" y1="76" x2="704" y2="76" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="708" y="30" width="124" height="92" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="770" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Cloud VM</text>
+          <text x="770" y="78" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Public IP:Port</text>
+          <text x="770" y="98" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#5eead4">13.201.45.10:22</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h3>3.2 IP Addresses, CIDR Notation, NAT &amp; IPv6</h3>
+      <div class="grid-2">
+        <div class="sub-box">
+          <h4>IPv4, Private IPs &amp; NAT</h4>
+          <ul style="padding-left:18px; font-size:0.89rem; margin-bottom:0;">
+            <li><strong>Public IP:</strong> Globally unique on the Internet (e.g., your cloud VM).</li>
+            <li><strong>Private IP:</strong> Used inside LANs (<code>192.168.x.x</code>, <code>10.x.x.x</code>).</li>
+            <li><strong>Localhost (<code>127.0.0.1</code>):</strong> Loopback address pointing to your <em>own</em> machine.</li>
+            <li><strong>NAT (Network Address Translation):</strong> Lets an entire hospital LAN of 200 Private IPs share one Public IP through a router.</li>
+            <li><strong>IPv6:</strong> Newer 128-bit addressing (e.g., <code>2001:db8::1</code>) created because 4.3 billion IPv4 addresses ran out.</li>
+          </ul>
+        </div>
+        <div class="sub-box">
+          <h4>Subnet Masks / CIDR (Seen in Every Cloud Firewall!)</h4>
+          <p style="font-size:0.89rem;">Cloud dashboards use <strong>CIDR notation</strong> (an IP followed by <code>/prefix</code>) to specify a single host or a whole network range:</p>
+          <ul style="padding-left:18px; font-size:0.88rem; margin-bottom:0;">
+            <li><code>203.0.113.5/32</code> &mdash; <strong>Exactly one IP</strong> (e.g., only your office IP allowed to SSH).</li>
+            <li><code>192.168.1.0/24</code> &mdash; A local subnet of <strong>256 addresses</strong> (<code>.0</code> to <code>.255</code>).</li>
+            <li><code>0.0.0.0/0</code> &mdash; <strong>The entire Internet</strong> (OK for public HTTPS Port 443; <em>avoid for SSH Port 22 in production!</em>).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3.3 Firewalls &amp; Cloud Security Groups</h3>
+      <p>A <strong>Firewall</strong> (or <strong>Security Group</strong> in AWS/GCP/Azure) acts as a security guard filtering network packets by <strong>IP address</strong> and <strong>Port number</strong> before they ever reach your Linux OS.</p>
+      <table>
+        <thead>
+          <tr><th>Rule Type</th><th>Example Configuration</th><th>Effect</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Inbound (Ingress)</strong></td><td>Allow TCP Port <code>22</code> from <code>My-IP/32</code></td><td>Lets only your laptop connect via SSH; blocks bots worldwide.</td></tr>
+          <tr><td><strong>Inbound (Ingress)</strong></td><td>Allow TCP Port <code>443</code> from <code>0.0.0.0/0</code></td><td>Allows clinicians anywhere to open your HTTPS web dashboard.</td></tr>
+          <tr><td><strong>Outbound (Egress)</strong></td><td>Allow All to <code>0.0.0.0/0</code></td><td>Allows your VM to download updates via <code>sudo apt update</code>.</td></tr>
+          <tr><td><strong>OS Firewall (<code>ufw</code>)</strong></td><td><code>sudo ufw allow 22/tcp &amp;&amp; sudo ufw enable</code></td><td>Ubuntu's built-in Uncomplicated Firewall running inside Linux.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>3.4 Everyday Protocols &amp; Ports Reference</h3>
+      <table>
+        <thead>
+          <tr><th>Protocol</th><th>Default Port</th><th>Role &amp; Healthcare Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>HTTP / HTTPS</strong></td><td>80 / 443</td><td>Web portals &amp; FHIR APIs. <strong>HTTPS</strong> encrypts traffic with TLS/SSL.</td></tr>
+          <tr><td><strong>SSH / SFTP / SCP</strong></td><td>22</td><td>Encrypted remote shell login and secure clinical file transfer.</td></tr>
+          <tr><td><strong>DNS / DHCP</strong></td><td>53 / 67&ndash;68</td><td><strong>DNS</strong> translates domain names &rarr; IPs; <strong>DHCP</strong> auto-assigns local IPs on Wi-Fi.</td></tr>
+          <tr><td><strong>SMTP / IMAP</strong></td><td>25, 587 / 993</td><td>Sending (SMTP) and syncing (IMAP) email notifications and lab alerts.</td></tr>
+          <tr><td><strong>TCP vs. UDP</strong></td><td>Transport</td><td><strong>TCP:</strong> reliable, ordered delivery (EHRs, SSH, HTTPS). <strong>UDP:</strong> low-latency streaming (telemedicine video/voice).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="unit-nav-footer">
+      <button class="btn-outline" onclick="switchUnit('unit2')">&larr; Unit 2: Linux CLI</button>
+      <button class="btn-primary" onclick="switchUnit('unit4')">Next: Unit 4 (Virtualization) &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== UNIT 4 ==================== -->
+  <section id="unit4" class="unit-section">
+    <div class="unit-header">
+      <div class="unit-kicker">Unit 4 &bull; Virtualization &amp; Cloud Foundations</div>
+      <h2>Virtualization, Containers &amp; Cloud Service Models</h2>
+      <p>How hypervisors share bare-metal hardware, how VMs compare to WSL and Containers, and how virtualization powers IaaS, PaaS, and SaaS.</p>
+    </div>
+
+    <div class="card">
+      <h3>4.1 Interactive Architecture Switcher (Dual Boot &rarr; Containers)</h3>
+      <p>Click each architecture to inspect its layer stack and see how cloud computing evolved from single-OS servers:</p>
+      <div class="arch-tabs" style="margin-top:12px;">
+        <button class="pill-btn active" onclick="showArch('dualboot', this)">Dual Booting</button>
+        <button class="pill-btn" onclick="showArch('wsl', this)">WSL 2</button>
+        <button class="pill-btn" onclick="showArch('type2', this)">Type-2 (VirtualBox)</button>
+        <button class="pill-btn" onclick="showArch('type1', this)">Type-1 (Cloud Data Center)</button>
+        <button class="pill-btn" onclick="showArch('container', this)">Containers (Docker)</button>
+      </div>
+      <div id="archDisplay" class="arch-diagram"></div>
+    </div>
+
+    <div class="card">
+      <h3>4.2 Cloud Service Models (IaaS, PaaS, SaaS) &amp; Deployment Models</h3>
+      <p>Virtualization is the engine behind the three main cloud service models you will see in healthcare IT:</p>
+      <table>
+        <thead>
+          <tr><th>Model</th><th>What the Cloud Provider Manages</th><th>What You Manage</th><th>Health Informatics Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>IaaS</strong><br><em>(Infrastructure)</em></td><td>Physical servers, networking, Type-1 Hypervisor</td><td>Linux OS, patches, Python, datasets, apps</td><td>Renting an Ubuntu VM on AWS EC2 / Google Compute Engine (Unit 5!).</td></tr>
+          <tr><td><strong>PaaS</strong><br><em>(Platform)</em></td><td>Hardware + OS + runtime environment</td><td>Your code &amp; clinical data only</td><td>Managed PostgreSQL databases, Google Colab / Cloud Run.</td></tr>
+          <tr><td><strong>SaaS</strong><br><em>(Software)</em></td><td>Everything (full application)</td><td>User accounts &amp; clinical usage</td><td>Cloud EHR portals, Google Workspace, Telehealth platforms.</td></tr>
+        </tbody>
+      </table>
+      <div class="grid-3" style="margin-top:14px;">
+        <div class="sub-box">
+          <h4>Public Cloud</h4>
+          <p style="font-size:0.86rem; margin-bottom:0;">Shared physical infrastructure (AWS, Azure, GCP) with strict hypervisor isolation. Pay-as-you-go elasticity.</p>
+        </div>
+        <div class="sub-box">
+          <h4>Private Cloud</h4>
+          <p style="font-size:0.86rem; margin-bottom:0;">Dedicated on-premises or single-tenant hardware owned by one hospital network for strict patient data residency.</p>
+        </div>
+        <div class="sub-box">
+          <h4>Hybrid Cloud</h4>
+          <p style="font-size:0.86rem; margin-bottom:0;">Sensitive patient EHRs stay on-premises while de-identified AI/genomic training bursts into the Public Cloud.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4.3 VirtualBox, VM Images &amp; Cloud Elasticity</h3>
+      <div class="grid-2">
+        <div class="sub-box">
+          <h4>VirtualBox Essentials</h4>
+          <ul style="padding-left:18px; font-size:0.89rem; margin-bottom:0;">
+            <li><strong>Resource Allocation:</strong> Assign vCPUs, RAM, and dynamic virtual disks (<code>.vdi</code>).</li>
+            <li><strong>Snapshots:</strong> Save a clean restore point before risky commands or upgrades.</li>
+            <li><strong>NAT vs. Bridged:</strong> <em>NAT</em> hides the VM behind your laptop (needs Port Forwarding for SSH); <em>Bridged</em> gives the VM its own Wi-Fi LAN IP.</li>
+          </ul>
+        </div>
+        <div class="sub-box">
+          <h4>VM Images &amp; Scaling in the Cloud</h4>
+          <ul style="padding-left:18px; font-size:0.89rem; margin-bottom:0;">
+            <li><strong>Images (AMIs / Templates):</strong> Pre-installed Linux OS blueprints that launch a ready cloud VM in ~30 seconds (no manual ISO installation).</li>
+            <li><strong>Vertical Scaling (Scale Up):</strong> Giving one VM more vCPUs/RAM.</li>
+            <li><strong>Horizontal Scaling (Scale Out):</strong> Launching multiple VMs side-by-side to handle peak hospital load.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="unit-nav-footer">
+      <button class="btn-outline" onclick="switchUnit('unit3')">&larr; Unit 3: Networking</button>
+      <button class="btn-primary" onclick="switchUnit('unit5')">Next: Unit 5 (SSH Keys &amp; Cloud Ops) &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== UNIT 5 ==================== -->
+  <section id="unit5" class="unit-section">
+    <div class="unit-header">
+      <div class="unit-kicker">Unit 5 &bull; SSH Keys, Authentication &amp; Remote Cloud Ops</div>
+      <h2>SSH Key Authentication, File Transfer &amp; Remote Job Execution</h2>
+      <p>How asymmetric SSH cryptography secures cloud logins, managing <code>authorized_keys</code> and <code>known_hosts</code>, transferring large datasets, and running persistent jobs.</p>
+    </div>
+
+    <div class="card">
+      <h3>5.1 SSH Authentication: Passwords vs. Public-Key Cryptography</h3>
+      <p>Although SSH encrypts your terminal traffic, relying on a <strong>password</strong> still leaves a public cloud VM exposed to automated brute-force bots guessing thousands of passwords per minute. Cloud providers therefore disable password logins and require <strong>SSH Key-Pair Authentication</strong> (asymmetric cryptography).</p>
+
+      <!-- SVG Lock & Key Handshake -->
+      <svg viewBox="0 0 840 190" style="width:100%; height:auto; margin:12px 0;" role="img" aria-label="SSH public and private key authentication handshake">
+        <g font-family="system-ui, sans-serif">
+          <rect x="10" y="18" width="265" height="154" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+          <text x="142" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Your Local Laptop (Client)</text>
+          <rect x="26" y="54" width="233" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c"/>
+          <text x="142" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">PRIVATE KEY (Secret!)</text>
+          <text x="142" y="90" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#7f1d1d">~/.ssh/id_ed25519 (chmod 400)</text>
+          <rect x="26" y="110" width="233" height="46" rx="6" fill="#eff6ff" stroke="#1d4ed8"/>
+          <text x="142" y="129" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Server Fingerprint Trust</text>
+          <text x="142" y="146" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#1d4ed8">~/.ssh/known_hosts</text>
+
+          <!-- Handshake Arrows -->
+          <line x1="275" y1="74" x2="555" y2="74" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="415" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">1. Request Login ("I am student")</text>
+
+          <line x1="555" y1="104" x2="275" y2="104" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="415" y="95" text-anchor="middle" font-size="11" font-weight="600" fill="#1d4ed8">2. Server sends Random Challenge</text>
+
+          <line x1="275" y1="138" x2="555" y2="138" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="415" y="129" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">3. Signed with Private Key &rarr; Verified!</text>
+          <text x="415" y="156" text-anchor="middle" font-size="10" fill="#64748b">(Private Key NEVER leaves your laptop)</text>
+
+          <rect x="562" y="18" width="268" height="154" rx="10" fill="#0f172a" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="696" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Remote Cloud Linux VM</text>
+          <rect x="578" y="54" width="236" height="52" rx="6" fill="#134e4a" stroke="#14b8a6"/>
+          <text x="696" y="74" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5eead4">PUBLIC KEY (The Padlock)</text>
+          <text x="696" y="93" text-anchor="middle" font-size="10.2" font-family="monospace" fill="#ccfbf1">~/.ssh/authorized_keys (600)</text>
+          <text x="696" y="132" text-anchor="middle" font-size="11" fill="#cbd5e1">SSH Daemon (sshd) on Port 22</text>
+          <text x="696" y="150" text-anchor="middle" font-size="10.5" fill="#94a3b8">Checks signature against Public Key</text>
+        </g>
+      </svg>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="sub-box">
+          <h4>The Padlock &amp; Key Analogy</h4>
+          <p style="font-size:0.89rem; margin-bottom:0;">Your <strong>Public Key (<code>.pub</code>)</strong> is an open padlock&mdash;you can safely place copies on any cloud server inside <code>~/.ssh/authorized_keys</code>. Your <strong>Private Key</strong> (<code>id_ed25519</code> or <code>.pem</code>) is the only physical key that unlocks it. It stays strictly on your laptop and is never transmitted over the network.</p>
+        </div>
+        <div class="sub-box">
+          <h4><code>ed25519</code> vs. <code>RSA</code> &amp; Passphrases</h4>
+          <ul style="padding-left:18px; font-size:0.88rem; margin-bottom:0;">
+            <li><strong>Ed25519 (Modern Standard):</strong> Shorter, faster, and cryptographically stronger than legacy RSA 2048.</li>
+            <li><strong>Passphrase + <code>ssh-agent</code>:</strong> Encrypts your private key on disk in case your laptop is stolen; <code>ssh-add</code> caches it for your session so you don't retype it.</li>
+            <li><strong><code>~/.ssh/known_hosts</code>:</strong> Saves the server's fingerprint on first login (<code>yes/no</code>) to warn you against Man-in-the-Middle (MITM) spoofing.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h4 style="margin-top:18px;">Creating, Deploying &amp; Simplifying SSH Keys</h4>
+      <div class="terminal">
+        <button class="copy-btn" onclick="copyText('ssh-keygen -t ed25519 -C \"student@health-lab\"\nssh-copy-id -i ~/.ssh/id_ed25519.pub student@13.201.45.10\nchmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519', this)">Copy</button>
+        <span class="comment"># 1. Generate a modern Ed25519 key pair (private + .pub)</span><br>
+        <span class="cmd">ssh-keygen -t ed25519 -C "student@health-lab"</span><br><br>
+        <span class="comment"># 2. Install your PUBLIC key into the remote VM's ~/.ssh/authorized_keys</span><br>
+        <span class="cmd">ssh-copy-id -i ~/.ssh/id_ed25519.pub student@13.201.45.10</span><br><br>
+        <span class="comment"># 3. Enforce strict local permissions (required by OpenSSH)</span><br>
+        <span class="cmd">chmod 700 ~/.ssh &amp;&amp; chmod 600 ~/.ssh/id_ed25519</span>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">Pro Tip: Create an <code>~/.ssh/config</code> Alias</div>
+        Instead of typing <code>ssh -i ~/.ssh/cloud_lab.pem student@13.201.45.10</code> every day, save a shortcut block in <code>~/.ssh/config</code>:<br>
+        <code>Host health-vm</code> &rarr; <code>HostName 13.201.45.10</code> &rarr; <code>User student</code> &rarr; <code>IdentityFile ~/.ssh/id_ed25519</code>.<br>
+        Then simply run <code>ssh health-vm</code>!
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>5.2 Interactive End-to-End Cloud Workflow</h3>
+      <p>Click each step to trace a complete Health Informatics job on a remote cloud VM (<code>13.201.45.10</code>):</p>
+      <div class="stepper" style="margin-top:12px;">
+        <button class="step-btn active" onclick="showStep(0, this)">1. Key Setup</button>
+        <button class="step-btn" onclick="showStep(1, this)">2. Upload (SCP/rsync)</button>
+        <button class="step-btn" onclick="showStep(2, this)">3. SSH Login</button>
+        <button class="step-btn" onclick="showStep(3, this)">4. Run &amp; Monitor</button>
+        <button class="step-btn" onclick="showStep(4, this)">5. Tunnel / Fetch</button>
+      </div>
+      <div id="stepDetail" style="border:1px solid var(--border); border-radius:8px; padding:18px; background:var(--surface-alt);"></div>
+    </div>
+
+    <div class="card">
+      <h3>5.3 File Transfer (<code>scp</code> vs. <code>sftp</code> vs. <code>rsync</code>) &amp; Diagnostics</h3>
+      <table>
+        <thead>
+          <tr><th>Tool</th><th>Best Used For</th><th>Example Command</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>scp</code></td><td>Quick one-off encrypted file copy</td><td><code>scp -i key.pem vitals.csv user@IP:~/</code></td></tr>
+          <tr><td><code>rsync -avzP</code></td><td>Large multi-GB datasets or unstable Wi-Fi (resumes interrupted transfers &amp; syncs only changes)</td><td><code>rsync -avzP -e "ssh -i key.pem" ./cohort/ user@IP:~/cohort/</code></td></tr>
+          <tr><td><code>sftp</code></td><td>Interactive remote file browser (<code>ls</code>, <code>put</code>, <code>get</code>)</td><td><code>sftp -i key.pem user@IP</code></td></tr>
+          <tr><td><code>ping</code> / <code>nslookup</code> / <code>ip a</code></td><td>Diagnosing reachability, DNS resolution, and local IP before connecting</td><td><code>ping -c 4 13.201.45.10</code></td></tr>
+          <tr><td><code>top</code> / <code>df -h</code> / <code>free -h</code></td><td>Monitoring remote CPU, Disk space, and RAM utilization</td><td><code>ps aux | grep python3</code> &amp; <code>kill &lt;PID&gt;</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout danger">
+      <div class="callout-title">Clinical Data Privacy &amp; Key Hygiene Checklist</div>
+      1. <strong>De-identify</strong> patient CSVs locally (remove names, phone numbers, Aadhaar/SSN) before transferring to any cloud VM.<br>
+      2. <strong>Never share</strong> private keys (<code>id_ed25519</code> / <code>.pem</code>) over email, WhatsApp, or GitHub&mdash;each team member generates their own key pair so access can be revoked individually by deleting one line in <code>authorized_keys</code>.<br>
+      3. Restrict cloud Security Group Port 22 to trusted IPs rather than <code>0.0.0.0/0</code> whenever possible.
+    </div>
+
+    <div class="unit-nav-footer">
+      <button class="btn-outline" onclick="switchUnit('unit4')">&larr; Unit 4: Virtualization</button>
+      <button class="btn-primary" onclick="switchUnit('quiz')">Take Self-Check Quiz (15 Qs) &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ==================== QUIZ ==================== -->
+  <section id="quiz" class="unit-section">
+    <div class="unit-header">
+      <div class="unit-kicker">Self-Assessment &bull; Units 1&ndash;5</div>
+      <h2>Comprehensive Self-Check Quiz (15 Questions)</h2>
+      <p>Three questions per unit covering OS administration, CLI tools, networking/firewalls, virtualization/cloud models, and SSH key authentication.</p>
+    </div>
+
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div><strong>Score:</strong> <span id="quizScore">0</span> / <span id="quizTotal">15</span></div>
+      <button class="btn-outline" onclick="renderQuiz()">Reset Quiz</button>
+    </div>
+
+    <div id="quizContainer"></div>
+
+    <div class="unit-nav-footer">
+      <button class="btn-outline" onclick="switchUnit('unit5')">&larr; Unit 5: SSH &amp; Remote Ops</button>
+      <button class="btn-primary" onclick="switchUnit('overview')">Back to Course Roadmap</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // --- Navigation ---
+  function switchUnit(unitId) {
+    document.querySelectorAll('.unit-section').forEach(s => s.classList.remove('active'));
+    document.getElementById(unitId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.target === unitId));
+    document.getElementById('mobileUnitSelect').value = unitId;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchUnit(btn.dataset.target)));
+  document.getElementById('mobileUnitSelect').addEventListener('change', (e) => switchUnit(e.target.value));
+
+  // --- Copy Helper ---
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = orig, 1400);
+    });
+  }
+
+  // --- Unit 1: Filesystem Explorer ---
+  const fsData = {
+    '/': {
+      title: '/ (Root Directory)',
+      desc: 'The single top-level anchor of the entire Linux filesystem tree. Every file, directory, and attached cloud disk volume lives beneath this slash.',
+      example: 'A second storage disk attached to a cloud VM is mounted as a subfolder under /, such as /mnt/ehr_archive.'
+    },
+    '/home': {
+      title: '/home (User Personal Directories)',
+      desc: 'Dedicated workspace for each regular user (e.g., /home/student). The tilde shortcut ~ always points to your home folder.',
+      example: 'Stores your Python scripts, anonymized CSVs, and hidden ~/.ssh/ folder holding SSH keys and config.'
+    },
+    '/etc': {
+      title: '/etc (System Configuration Files)',
+      desc: 'Plain-text configuration files controlling how the OS and server daemons behave.',
+      example: 'SSH server authentication rules live in /etc/ssh/sshd_config (e.g., PasswordAuthentication no).'
+    },
+    '/var': {
+      title: '/var (Variable Data & Logs)',
+      desc: 'Holds files that grow dynamically while the server runs: security logs, database files, and web caches.',
+      example: 'System admins audit /var/log/auth.log to inspect successful and failed SSH login attempts.'
+    },
+    '/bin': {
+      title: '/bin & /usr/bin (Executable Commands)',
+      desc: 'Stores the compiled binary programs for standard CLI commands found via your $PATH variable.',
+      example: 'Commands like ls, cp, grep, ssh, and python3 live here.'
+    },
+    '/tmp': {
+      title: '/tmp (Temporary Scratch Space)',
+      desc: 'Shared folder for short-lived scratch files. Typically cleared automatically when the server reboots.',
+      example: 'Never save final clinical analysis reports in /tmp.'
+    }
+  };
+  function selectFs(dir) {
+    document.querySelectorAll('.fs-node').forEach(n => n.classList.toggle('active', n.dataset.dir === dir));
+    const d = fsData[dir];
+    document.getElementById('fsDetail').innerHTML = `
+      <h4 style="margin-top:0; color:var(--accent); font-family:ui-monospace, monospace;">${d.title}</h4>
+      <p>${d.desc}</p>
+      <div style="background:var(--surface-alt); padding:12px 14px; border-radius:6px; font-size:0.9rem;">
+        <strong>Cloud / Healthcare Context:</strong> ${d.example}
+      </div>
+    `;
+  }
+  document.querySelectorAll('.fs-node').forEach(n => n.addEventListener('click', () => selectFs(n.dataset.dir)));
+  selectFs('/');
+
+  // --- Unit 1: Chmod Calculator ---
+  function updateChmod() {
+    const calc = (p) => {
+      const r = document.getElementById(p + '_r').checked ? 4 : 0;
+      const w = document.getElementById(p + '_w').checked ? 2 : 0;
+      const x = document.getElementById(p + '_x').checked ? 1 : 0;
+      return { val: r + w + x, sym: (r ? 'r' : '-') + (w ? 'w' : '-') + (x ? 'x' : '-') };
+    };
+    const u = calc('u'), g = calc('g'), o = calc('o');
+    const octal = `${u.val}${g.val}${o.val}`;
+    const prefix = octal === '700' ? 'd' : '-';
+    document.getElementById('chmodSym').textContent = `${prefix}${u.sym}${g.sym}${o.sym}`;
+    const fname = octal === '400' ? 'cloud_key.pem' : (octal === '700' ? '~/.ssh' : (octal === '600' ? '~/.ssh/authorized_keys' : (octal === '755' ? 'analyze.sh' : 'patients.csv')));
+    document.getElementById('chmodCmd').textContent = `chmod ${octal} ${fname}`;
+  }
+  function setChmod(u, g, o) {
+    const apply = (p, v) => {
+      document.getElementById(p + '_r').checked = Boolean(v & 4);
+      document.getElementById(p + '_w').checked = Boolean(v & 2);
+      document.getElementById(p + '_x').checked = Boolean(v & 1);
+    };
+    apply('u', u); apply('g', g); apply('o', o);
+    updateChmod();
+  }
+  ['u','g','o'].forEach(p => ['r','w','x'].forEach(bit => document.getElementById(`${p}_${bit}`).addEventListener('change', updateChmod)));
+  updateChmod();
+
+  // --- Unit 2: Command Filter ---
+  let currentCat = 'all';
+  function applyCmdFilter() {
+    const q = document.getElementById('cmdSearch').value.toLowerCase();
+    document.querySelectorAll('#cmdTable tbody tr').forEach(row => {
+      const catMatch = currentCat === 'all' || row.dataset.cat === currentCat;
+      const textMatch = row.textContent.toLowerCase().includes(q);
+      row.style.display = (catMatch && textMatch) ? '' : 'none';
+    });
+  }
+  function filterCmds(cat, btn) {
+    currentCat = cat;
+    document.querySelectorAll('.filter-bar .pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyCmdFilter();
+  }
+  document.getElementById('cmdSearch').addEventListener('input', applyCmdFilter);
+
+  // --- Unit 4: Architecture Switcher ---
+  const archInfo = {
+    dualboot: {
+      title: 'Dual Booting (One OS Active at a Time)',
+      svg: `<svg viewBox="0 0 460 145" style="max-width:460px; width:100%; height:auto;">
+        <rect x="20" y="100" width="420" height="34" rx="5" fill="#1e293b"/><text x="230" y="122" text-anchor="middle" fill="#fff" font-size="13" font-weight="600" font-family="sans-serif">Physical Hardware (CPU, RAM, Disk)</text>
+        <rect x="20" y="50" width="200" height="40" rx="5" fill="#0f766e"/><text x="120" y="75" text-anchor="middle" fill="#fff" font-size="13" font-weight="600" font-family="sans-serif">Windows OS (Active)</text>
+        <rect x="240" y="50" width="200" height="40" rx="5" fill="#cbd5e1" stroke="#64748b" stroke-dasharray="4"/><text x="340" y="75" text-anchor="middle" fill="#475569" font-size="13" font-weight="600" font-family="sans-serif">Linux OS (Inactive)</text>
+        <text x="230" y="30" text-anchor="middle" fill="#475569" font-size="12" font-family="sans-serif">Requires full reboot to switch operating systems</text>
+      </svg>`,
+      desc: 'Full hardware speed for one OS at a time, but zero concurrent resource sharing. Unsuitable for cloud data centers.'
+    },
+    wsl: {
+      title: 'WSL 2 (Windows Subsystem for Linux)',
+      svg: `<svg viewBox="0 0 460 160" style="max-width:460px; width:100%; height:auto;">
+        <rect x="20" y="116" width="420" height="32" rx="5" fill="#1e293b"/><text x="230" y="137" text-anchor="middle" fill="#fff" font-size="13" font-weight="600" font-family="sans-serif">Physical Hardware</text>
+        <rect x="20" y="76" width="420" height="32" rx="5" fill="#1d4ed8"/><text x="230" y="97" text-anchor="middle" fill="#fff" font-size="13" font-weight="600" font-family="sans-serif">Windows Host OS + Lightweight Utility VM</text>
+        <rect x="20" y="22" width="195" height="45" rx="5" fill="#e2e8f0" stroke="#64748b"/><text x="117" y="49" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="600" font-family="sans-serif">Windows Apps (Excel, Browser)</text>
+        <rect x="245" y="22" width="195" height="45" rx="5" fill="#0f766e"/><text x="342" y="49" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="sans-serif">Ubuntu Linux CLI (Bash, SSH)</text>
+      </svg>`,
+      desc: 'Runs a real Linux kernel seamlessly alongside Windows with fast startup and shared file access. Great for student laptops.'
+    },
+    type2: {
+      title: 'Type-2 Hosted Hypervisor (Oracle VirtualBox)',
+      svg: `<svg viewBox="0 0 460 190" style="max-width:460px; width:100%; height:auto;">
+        <rect x="20" y="150" width="420" height="30" rx="5" fill="#1e293b"/><text x="230" y="170" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="sans-serif">Physical Hardware</text>
+        <rect x="20" y="113" width="420" height="30" rx="5" fill="#334155"/><text x="230" y="133" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="sans-serif">Host OS (Windows / macOS)</text>
+        <rect x="20" y="76" width="420" height="30" rx="5" fill="#1d4ed8"/><text x="230" y="96" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="sans-serif">Type-2 Hypervisor (VirtualBox)</text>
+        <rect x="20" y="16" width="195" height="52" rx="5" fill="#0f766e"/><text x="117" y="38" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="sans-serif">Guest VM 1</text><text x="117" y="56" text-anchor="middle" fill="#ccfbf1" font-size="11" font-family="sans-serif">Ubuntu Server + Apps</text>
+        <rect x="245" y="16" width="195" height="52" rx="5" fill="#0f766e"/><text x="342" y="38" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="sans-serif">Guest VM 2</text><text x="342" y="56" text-anchor="middle" fill="#ccfbf1" font-size="11" font-family="sans-serif">Debian / CentOS + Apps</text>
+      </svg>`,
+      desc: 'Runs as a desktop app on top of your Host OS. Ideal for lab practice, snapshots, and learning Linux server administration safely.'
+    },
+    type1: {
+      title: 'Type-1 Bare-Metal Hypervisor (Cloud Data Centers)',
+      svg: `<svg viewBox="0 0 460 165" style="max-width:460px; width:100%; height:auto;">
+        <rect x="20" y="126" width="420" height="30" rx="5" fill="#1e293b"/><text x="230" y="146" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="sans-serif">Data Center Bare-Metal Server (64+ Cores, 512 GB RAM)</text>
+        <rect x="20" y="88" width="420" height="30" rx="5" fill="#0f766e"/><text x="230" y="108" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="sans-serif">Type-1 Hypervisor (KVM / AWS Nitro / VMware ESXi)</text>
+        <rect x="20" y="18" width="130" height="60" rx="5" fill="#1d4ed8"/><text x="85" y="43" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="sans-serif">Hospital A VM</text><text x="85" y="62" text-anchor="middle" fill="#dbeafe" font-size="10" font-family="sans-serif">Ubuntu + EHR</text>
+        <rect x="165" y="18" width="130" height="60" rx="5" fill="#1d4ed8"/><text x="230" y="43" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="sans-serif">Hospital B VM</text><text x="230" y="62" text-anchor="middle" fill="#dbeafe" font-size="10" font-family="sans-serif">RHEL + Genomics</text>
+        <rect x="310" y="18" width="130" height="60" rx="5" fill="#1d4ed8"/><text x="375" y="43" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="sans-serif">Research VM</text><text x="375" y="62" text-anchor="middle" fill="#dbeafe" font-size="10" font-family="sans-serif">Debian + Python</text>
+      </svg>`,
+      desc: 'Installs directly on bare-metal hardware with no Host OS overhead. Powers AWS, GCP, and Azure with strong multi-tenant isolation.'
+    },
+    container: {
+      title: 'Containers (Docker) — OS-Level Virtualization',
+      svg: `<svg viewBox="0 0 460 185" style="max-width:460px; width:100%; height:auto;">
+        <rect x="20" y="146" width="420" height="28" rx="5" fill="#1e293b"/><text x="230" y="165" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="sans-serif">Physical Server or Cloud VM</text>
+        <rect x="20" y="110" width="420" height="28" rx="5" fill="#334155"/><text x="230" y="129" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="sans-serif">Shared Host Linux Kernel</text>
+        <rect x="20" y="74" width="420" height="28" rx="5" fill="#0284c7"/><text x="230" y="93" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="sans-serif">Container Engine (Docker / containerd)</text>
+        <rect x="20" y="16" width="130" height="48" rx="5" fill="#0f766e"/><text x="85" y="38" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="sans-serif">Container 1</text><text x="85" y="54" text-anchor="middle" fill="#ccfbf1" font-size="10" font-family="sans-serif">Python ML App</text>
+        <rect x="165" y="16" width="130" height="48" rx="5" fill="#0f766e"/><text x="230" y="38" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="sans-serif">Container 2</text><text x="230" y="54" text-anchor="middle" fill="#ccfbf1" font-size="10" font-family="sans-serif">FHIR API</text>
+        <rect x="310" y="16" width="130" height="48" rx="5" fill="#0f766e"/><text x="375" y="38" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="sans-serif">Container 3</text><text x="375" y="54" text-anchor="middle" fill="#ccfbf1" font-size="10" font-family="sans-serif">PostgreSQL DB</text>
+      </svg>`,
+      desc: 'Unlike VMs (which each boot a full Guest OS), Containers share the Host Linux Kernel and package only the app + libraries. They start in milliseconds and guarantee reproducible clinical/bioinformatics pipelines.'
+    }
+  };
+  function showArch(key, btn) {
+    if (btn) {
+      document.querySelectorAll('.arch-tabs .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    const a = archInfo[key];
+    document.getElementById('archDisplay').innerHTML = `
+      <h4 style="margin-top:0; margin-bottom:12px;">${a.title}</h4>
+      ${a.svg}
+      <p style="margin-top:12px; margin-bottom:0; font-size:0.91rem; color:var(--ink-muted); max-width:650px; margin-left:auto; margin-right:auto;">${a.desc}</p>
+    `;
+  }
+  showArch('dualboot');
+
+  // --- Unit 5: Interactive Workflow Stepper ---
+  const steps = [
+    {
+      title: 'Step 1: Generate Ed25519 Key Pair & Lock Permissions (Local Machine)',
+      desc: 'Create an asymmetric SSH key pair and restrict the private key permissions so OpenSSH trusts it. (If your cloud provider gave you a .pem key, run chmod 400 cloud_lab.pem.)',
+      cmd: 'ssh-keygen -t ed25519 -C "student@health-lab"\nchmod 400 ~/.ssh/id_ed25519'
+    },
+    {
+      title: 'Step 2: Compress & Upload Anonymized Dataset (Local Machine)',
+      desc: 'Archive your de-identified clinical folder first, then copy it securely using scp (or rsync -avzP for large/resumable uploads).',
+      cmd: 'tar -czvf cohort.tar.gz patient_vitals.csv analyze.py\nscp -i ~/.ssh/id_ed25519 cohort.tar.gz student@13.201.45.10:~/'
+    },
+    {
+      title: 'Step 3: Connect to the Cloud VM via SSH (Local Machine)',
+      desc: 'Connect on Port 22. On your first login, verify the server fingerprint (type yes) so it is saved in ~/.ssh/known_hosts.',
+      cmd: 'ssh -i ~/.ssh/id_ed25519 student@13.201.45.10'
+    },
+    {
+      title: 'Step 4: Extract, Run Persistently & Monitor (On Remote Cloud VM)',
+      desc: 'Extract the archive, launch the job with nohup ... & so it survives Wi-Fi drops, and monitor CPU/RAM using ps or htop.',
+      cmd: 'tar -xzvf cohort.tar.gz\nnohup python3 analyze.py patient_vitals.csv > report.txt 2>&1 &\nps aux | grep python3'
+    },
+    {
+      title: 'Step 5: Retrieve Results or Tunnel a Web Dashboard (Local Machine)',
+      desc: 'Download the finished report via scp. Bonus: if you run Jupyter or Streamlit on the VM, use SSH Local Port Forwarding (-L) to view it securely in your laptop browser.',
+      cmd: 'scp -i ~/.ssh/id_ed25519 student@13.201.45.10:~/report.txt ./\n# Optional SSH Tunnel for remote Jupyter/Dashboard:\nssh -i ~/.ssh/id_ed25519 -L 8888:localhost:8888 student@13.201.45.10'
+    }
+  ];
+  function showStep(idx, btn) {
+    if (btn) {
+      document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    const s = steps[idx];
+    const escaped = s.cmd.replace(/`/g, '\\`').replace(/"/g, '&quot;');
+    document.getElementById('stepDetail').innerHTML = `
+      <h4 style="margin-top:0;">${s.title}</h4>
+      <p style="font-size:0.91rem; color:var(--ink-muted);">${s.desc}</p>
+      <div class="terminal" style="margin-bottom:0;">
+        <button class="copy-btn" onclick="copyText(this.dataset.cmd, this)" data-cmd="${escaped}">Copy</button>
+        <span class="cmd">${s.cmd.replace(/\n/g, '<br>')}</span>
+      </div>
+    `;
+  }
+  showStep(0);
+
+  // --- Self-Check Quiz (15 Questions) ---
+  const quizData = [
+    {
+      unit: 'Unit 1',
+      q: 'Why do cloud Linux VMs disable direct login as "root" and require using "sudo" instead?',
+      opts: ['root cannot run CLI commands', 'To enforce the Principle of Least Privilege and prevent accidental system-wide damage', 'sudo makes the CPU run twice as fast', 'Linux does not have a root user'],
+      ans: 1,
+      exp: 'Using a regular account and elevating privileges only when needed via sudo limits damage from mistakes or compromised sessions and logs admin actions.'
+    },
+    {
+      unit: 'Unit 1',
+      q: 'Which command updates the package index and installs "htop" on an Ubuntu cloud VM?',
+      opts: ['install htop.exe', 'sudo apt update && sudo apt install htop', 'chmod 755 htop', 'mkdir htop'],
+      ans: 1,
+      exp: 'Ubuntu/Debian systems use the apt package manager to fetch verified software from central repositories.'
+    },
+    {
+      unit: 'Unit 1',
+      q: 'Which Linux directory stores system-wide configuration files such as /etc/ssh/sshd_config?',
+      opts: ['/tmp', '/var', '/etc', '/home'],
+      ans: 2,
+      exp: '/etc holds system configuration files, /var holds variable logs, and /tmp holds temporary files.'
+    },
+    {
+      unit: 'Unit 2',
+      q: 'Which command counts how many rows in "ehr.csv" contain the ICD-10 code "E11"?',
+      opts: ['ls E11 ehr.csv', 'grep "E11" ehr.csv | wc -l', 'tar -xzvf ehr.csv', 'cd E11'],
+      ans: 1,
+      exp: 'grep filters lines matching "E11", and the pipe (|) sends those lines into wc -l to count them.'
+    },
+    {
+      unit: 'Unit 2',
+      q: 'You are editing a Python script on a headless cloud VM using "nano". Which shortcut saves your changes?',
+      opts: ['Ctrl+C', 'Ctrl+O followed by Enter', 'Alt+F4', 'Esc then rm'],
+      ans: 1,
+      exp: 'In nano, Ctrl+O writes out (saves) the file, and Ctrl+X exits the editor.'
+    },
+    {
+      unit: 'Unit 2',
+      q: 'Why is it best practice to run "tar -czvf cohort.tar.gz cohort_dir/" before uploading a folder of CSVs to the cloud?',
+      opts: ['It converts CSVs into PDFs', 'It bundles multiple files into one compressed archive, significantly reducing transfer time and storage', 'It encrypts SSH keys', 'Linux cannot copy CSV files'],
+      ans: 1,
+      exp: 'Compressing text-based clinical CSVs with tar/gzip reduces file size by 70–85% and bundles them into a single transferable archive.'
+    },
+    {
+      unit: 'Unit 3',
+      q: 'What does the CIDR notation "203.0.113.5/32" represent in a Cloud Security Group (Firewall)?',
+      opts: ['The entire Internet', 'A range of 256 IP addresses', 'Exactly one single IP address', 'Port 32 only'],
+      ans: 2,
+      exp: 'A /32 prefix matches all 32 bits of an IPv4 address, restricting access to that exact single IP (ideal for locking down SSH Port 22).'
+    },
+    {
+      unit: 'Unit 3',
+      q: 'How does NAT (Network Address Translation) help a hospital LAN?',
+      opts: ['It translates domain names into IPs', 'It allows many devices with Private IPs to share a single Public IP to reach the Internet', 'It replaces SSH with Telnet', 'It deletes old log files'],
+      ans: 1,
+      exp: 'NAT on a router maps internal Private IP addresses (e.g., 192.168.1.x) to a shared Public IP address.'
+    },
+    {
+      unit: 'Unit 3',
+      q: 'Your cloud Linux VM is running, but your SSH connection times out. What is the most likely networking cause?',
+      opts: ['Port 22 is blocked by the Cloud Security Group / Firewall inbound rules', 'DNS is turned off inside nano', 'Your laptop needs a GUI', 'UDP Port 80 is open'],
+      ans: 0,
+      exp: 'Cloud VMs deny inbound traffic by default; an explicit Inbound rule allowing TCP Port 22 must be configured in the Security Group.'
+    },
+    {
+      unit: 'Unit 4',
+      q: 'How do Containers (Docker) differ from Virtual Machines (VMs)?',
+      opts: ['Containers require a separate Guest OS for every app', 'Containers share the Host Linux Kernel and package only the app and its libraries, making them much lighter', 'VMs cannot run Linux', 'Containers only work with dual booting'],
+      ans: 1,
+      exp: 'VMs virtualize hardware and boot a full Guest OS each; Containers share the host kernel for millisecond startup and reproducible pipelines.'
+    },
+    {
+      unit: 'Unit 4',
+      q: 'Renting a raw Ubuntu Linux VM on AWS EC2 where you manage the OS, Python packages, and datasets is an example of:',
+      opts: ['SaaS (Software as a Service)', 'IaaS (Infrastructure as a Service)', 'Dual Booting', 'DNS Resolution'],
+      ans: 1,
+      exp: 'IaaS provides virtualized compute, storage, and networking while leaving OS and application management to the user.'
+    },
+    {
+      unit: 'Unit 4',
+      q: 'In VirtualBox, which networking mode gives your Guest VM its own LAN IP address directly from your Wi-Fi router?',
+      opts: ['Bridged Adapter', 'Snapshot Mode', 'Internal Disk', 'Host-Only'],
+      ans: 0,
+      exp: 'Bridged Adapter attaches the VM directly to your physical network interface so it receives its own IP via DHCP from the router.'
+    },
+    {
+      unit: 'Unit 5',
+      q: 'In SSH key-based authentication, where must your PUBLIC key (.pub) and PRIVATE key reside?',
+      opts: ['Both keys go on the cloud server', 'Private key stays strictly on your local laptop; Public key is placed in ~/.ssh/authorized_keys on the remote VM', 'Public key stays on your laptop; Private key is emailed to the server', 'Both keys are stored in /tmp'],
+      ans: 1,
+      exp: 'Your private key never leaves your local machine. The server uses the matching public key in ~/.ssh/authorized_keys to verify your cryptographic signature.'
+    },
+    {
+      unit: 'Unit 5',
+      q: 'What is the purpose of the "~/.ssh/known_hosts" file on your local laptop?',
+      opts: ['It stores your passwords in plain text', 'It records verified server fingerprints to protect you against Man-in-the-Middle (MITM) server impersonation', 'It lists all CSV files on the cloud VM', 'It compresses tar.gz files'],
+      ans: 1,
+      exp: 'known_hosts saves each remote server\'s host key fingerprint on first login and alerts you if the server\'s identity unexpectedly changes.'
+    },
+    {
+      unit: 'Unit 5',
+      q: 'You need to upload a 4 GB genomic folder over unstable campus Wi-Fi and want the transfer to resume if disconnected. Which tool is best?',
+      opts: ['ping', 'rsync -avzP', 'cat', 'chmod 400'],
+      ans: 1,
+      exp: 'rsync over SSH (-avzP) compresses data, shows progress, resumes partial transfers, and only copies changed files on subsequent runs.'
+    }
+  ];
+
+  let score = 0;
+  function renderQuiz() {
+    score = 0;
+    document.getElementById('quizScore').textContent = '0';
+    document.getElementById('quizTotal').textContent = quizData.length;
+    document.getElementById('quizContainer').innerHTML = quizData.map((item, idx) => `
+      <div class="quiz-q" id="qq_${idx}">
+        <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; margin-bottom:4px;">${item.unit} &bull; Question ${idx + 1}</div>
+        <div style="font-weight:600; margin-bottom:10px;">${item.q}</div>
+        ${item.opts.map((opt, oIdx) => `<button class="quiz-opt" onclick="answerQuiz(${idx}, ${oIdx}, this)">${opt}</button>`).join('')}
+        <div class="quiz-feedback" id="qf_${idx}"></div>
+      </div>
+    `).join('');
+  }
+  function answerQuiz(qIdx, optIdx, btn) {
+    const parent = document.getElementById(`qq_${qIdx}`);
+    const buttons = parent.querySelectorAll('.quiz-opt');
+    buttons.forEach(b => b.disabled = true);
+    const item = quizData[qIdx];
+    const fb = document.getElementById(`qf_${qIdx}`);
+    if (optIdx === item.ans) {
+      btn.classList.add('correct');
+      score++;
+      document.getElementById('quizScore').textContent = score;
+      fb.innerHTML = `<strong style="color:#15803d;">Correct!</strong> ${item.exp}`;
+    } else {
+      btn.classList.add('wrong');
+      buttons[item.ans].classList.add('correct');
+      fb.innerHTML = `<strong style="color:#b91c1c;">Not quite.</strong> ${item.exp}`;
+    }
+    fb.classList.add('show');
+  }
+  renderQuiz();
+</script>
+</body>
+</html>
