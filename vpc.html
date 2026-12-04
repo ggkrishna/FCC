@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud VPC, VPN &amp; Firewall Lab: How Cloud VMs Connect Securely</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Animated dashed flow for active VPN tunnel */
+    @keyframes vpnFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .vpn-tunnel-flow {
+      stroke-dasharray: 6 6;
+      animation: vpnFlow 1s linear infinite;
+    }
+    /* Smooth badge pop animation */
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      20% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .svg-badge-pop {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (No alert() or confirm() used) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ========================================================================= -->
+  <!-- 1. TOP HEADER BAR                                                         -->
+  <!-- ========================================================================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              Cloud VPC, VPN &amp; Firewall Lab
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Interactive Cloud VPC, Encrypted VPN Tunnel &amp; Security Group Simulator
+            </p>
+          </div>
+        </div>
+
+        <!-- Utility Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openModal('cheatsheet')" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Cloud Cheat Sheet
+          </button>
+          <button onclick="openModal('quiz')" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Quick Quiz (3 Qs)
+          </button>
+          <button onclick="resetLab()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Reset Lab
+          </button>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- 2. GUIDED LAB MISSIONS BAR (5 Clickable Beginner Missions)          -->
+      <!-- =================================================================== -->
+      <div class="mt-3.5 pt-3 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">Lab Missions:</span>
+          <button onclick="selectMission(1)" id="mission-btn-1" class="mission-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5"></button>
+          <button onclick="selectMission(2)" id="mission-btn-2" class="mission-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5"></button>
+          <button onclick="selectMission(3)" id="mission-btn-3" class="mission-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5"></button>
+          <button onclick="selectMission(4)" id="mission-btn-4" class="mission-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5"></button>
+          <button onclick="selectMission(5)" id="mission-btn-5" class="mission-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5"></button>
+        </div>
+        <!-- Active Mission 1-Sentence Goal Tip -->
+        <div id="mission-tip-bar" class="mt-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 px-3.5 py-2 text-xs text-indigo-950 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold uppercase">Goal</span>
+            <span id="mission-tip-text" class="font-medium"></span>
+          </div>
+          <span id="mission-progress-count" class="text-[11px] font-mono font-bold text-indigo-700 shrink-0">0 / 5 Done</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 3. MAIN 2-COLUMN WORKSPACE (Left 40% Controls, Right 60% Topology)        -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- ===================================================================== -->
+    <!-- LEFT PANEL — CLOUD NETWORK CONTROLS (5 cols ~40%)                     -->
+    <!-- ===================================================================== -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- a) GATEWAYS & VPN TUNNEL CARD -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Gateways &amp; VPN Tunnel</h2>
+          <span class="text-[10px] font-mono font-semibold text-slate-400">VPC: 10.0.0.0/16</span>
+        </div>
+
+        <!-- Site-to-Site VPN Toggle -->
+        <div class="rounded-xl bg-purple-50/60 border border-purple-200 p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-purple-950 flex items-center gap-1.5">
+              <span>🔐</span> Site-to-Site VPN Tunnel (IPSec)
+            </div>
+            <div id="vpn-status-badge" class="mt-1 inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">
+              Disconnected
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="toggle-vpn" onchange="onToggleVPN()" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+          </label>
+        </div>
+
+        <!-- NAT Gateway Toggle -->
+        <div class="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+              <span>🔀</span> NAT Gateway (in Public Subnet)
+            </div>
+            <div id="nat-status-badge" class="mt-1 inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">
+              Disabled • Private Subnet Offline
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="toggle-nat" onchange="onToggleNAT()" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- b) FIREWALL RULES (SECURITY GROUPS) CARD -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Firewall Rules (Security Groups)</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Stateful inbound allow rules (Default: Deny All)</p>
+          </div>
+        </div>
+
+        <!-- SG Tabs -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200">
+          <button onclick="switchSGTab('web')" id="sg-tab-web" class="py-1.5 rounded-lg text-xs font-bold transition">
+            Web VM SG
+          </button>
+          <button onclick="switchSGTab('db')" id="sg-tab-db" class="py-1.5 rounded-lg text-xs font-bold transition">
+            Database VM SG
+          </button>
+        </div>
+
+        <!-- Web VM SG Rules -->
+        <div id="sg-panel-web" class="space-y-2.5">
+          <!-- Rule: HTTPS 443 -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" id="rule-web-443" onchange="onRuleChange()" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+                <span class="text-xs font-extrabold text-slate-800">HTTPS <span class="font-mono text-emerald-700">(TCP 443)</span></span>
+              </label>
+              <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500">Web Traffic</span>
+            </div>
+            <div class="flex items-center gap-2 pl-6">
+              <span class="text-[11px] font-semibold text-slate-500">Source:</span>
+              <select id="src-web-443" onchange="onRuleChange()" class="flex-1 text-xs font-mono bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="0.0.0.0/0">0.0.0.0/0 (Anywhere)</option>
+                <option value="192.168.50.0/24">192.168.50.0/24 (VPN Only)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Rule: SSH 22 -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" id="rule-web-22" onchange="onRuleChange()" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                <span class="text-xs font-extrabold text-slate-800">SSH <span class="font-mono text-indigo-700">(TCP 22)</span></span>
+              </label>
+              <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500">Admin Login</span>
+            </div>
+            <div class="flex items-center gap-2 pl-6">
+              <span class="text-[11px] font-semibold text-slate-500">Source:</span>
+              <select id="src-web-22" onchange="onRuleChange()" class="flex-1 text-xs font-mono bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="192.168.50.0/24">192.168.50.0/24 (VPN Only)</option>
+                <option value="0.0.0.0/0">0.0.0.0/0 (Anywhere)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Database VM SG Rules -->
+        <div id="sg-panel-db" class="hidden space-y-2.5">
+          <!-- Rule: MySQL 3306 -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" id="rule-db-3306" onchange="onRuleChange()" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+                <span class="text-xs font-extrabold text-slate-800">MySQL <span class="font-mono text-emerald-700">(TCP 3306)</span></span>
+              </label>
+              <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500">App Queries</span>
+            </div>
+            <div class="flex items-center gap-2 pl-6">
+              <span class="text-[11px] font-semibold text-slate-500">Source:</span>
+              <select id="src-db-3306" onchange="onRuleChange()" class="flex-1 text-xs font-mono bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="10.0.1.0/24">10.0.1.0/24 (Web Subnet)</option>
+                <option value="0.0.0.0/0">0.0.0.0/0 (Anywhere)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Rule: SSH 22 -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" id="rule-db-22" onchange="onRuleChange()" class="w-4 h-4 rounded accent-purple-600 cursor-pointer" />
+                <span class="text-xs font-extrabold text-slate-800">SSH <span class="font-mono text-purple-700">(TCP 22)</span></span>
+              </label>
+              <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500">DB Admin</span>
+            </div>
+            <div class="flex items-center gap-2 pl-6">
+              <span class="text-[11px] font-semibold text-slate-500">Source:</span>
+              <select id="src-db-22" onchange="onRuleChange()" class="flex-1 text-xs font-mono bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="192.168.50.0/24">192.168.50.0/24 (VPN Only)</option>
+                <option value="0.0.0.0/0">0.0.0.0/0 (Anywhere)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Security Posture Alert Box -->
+        <div id="security-alert-box" class="hidden rounded-xl bg-rose-50 border-2 border-rose-300 p-3 text-xs text-rose-900 flex items-start gap-2.5">
+          <span class="text-base leading-none shrink-0">⚠️</span>
+          <div>
+            <div class="font-extrabold text-rose-900">Security Posture Warning!</div>
+            <p id="security-alert-text" class="text-[11px] text-rose-800 mt-0.5 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- c) TEST TRAFFIC BUTTONS (5 One-Click Packet Simulations) -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Test Traffic</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Send a live packet to verify your cloud rules</p>
+          </div>
+          <span id="packet-busy-pill" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 animate-pulse">
+            Tracing...
+          </span>
+        </div>
+
+        <div class="space-y-2">
+          <button onclick="runTrafficTest('public-web')" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-300 transition flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">1. Public User → Web VM</div>
+              <div class="text-[11px] font-mono text-slate-500">HTTPS :443 (203.0.113.45 → 54.12.8.20)</div>
+            </div>
+            <span class="text-xs font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600">Send ▶</span>
+          </button>
+
+          <button onclick="runTrafficTest('attacker-db')" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-rose-50 hover:border-rose-300 transition flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">2. Internet Attacker → DB VM</div>
+              <div class="text-[11px] font-mono text-slate-500">MySQL :3306 (203.0.113.45 → 10.0.2.50)</div>
+            </div>
+            <span class="text-xs font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600">Send ▶</span>
+          </button>
+
+          <button onclick="runTrafficTest('admin-db')" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-purple-50 hover:border-purple-300 transition flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">3. Admin Laptop → DB VM</div>
+              <div class="text-[11px] font-mono text-slate-500">SSH :22 (192.168.50.10 → 10.0.2.50)</div>
+            </div>
+            <span class="text-xs font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600">Send ▶</span>
+          </button>
+
+          <button onclick="runTrafficTest('web-db')" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-blue-50 hover:border-blue-300 transition flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">4. Web VM → DB VM</div>
+              <div class="text-[11px] font-mono text-slate-500">MySQL :3306 (10.0.1.10 → 10.0.2.50)</div>
+            </div>
+            <span class="text-xs font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600">Send ▶</span>
+          </button>
+
+          <button onclick="runTrafficTest('db-internet')" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-amber-50 hover:border-amber-300 transition flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">5. DB VM → Internet</div>
+              <div class="text-[11px] font-mono text-slate-500">OS Updates :443 (10.0.2.50 → 203.0.113.45)</div>
+            </div>
+            <span class="text-xs font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600">Send ▶</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- RIGHT PANEL — INTERACTIVE CLOUD VPC TOPOLOGY & INSPECTOR (7 cols ~60%) -->
+    <!-- ===================================================================== -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- CRISP SVG CLOUD TOPOLOGY CARD -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Live Cloud VPC Topology</h2>
+            <p class="text-xs font-semibold text-slate-700">Watch packets traverse Gateways, Encrypted VPN Tunnels &amp; Security Groups</p>
+          </div>
+          <div class="flex items-center gap-3 text-[10px] font-semibold text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Allowed</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-600 inline-block"></span>VPN Encrypted</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>Blocked</span>
+          </div>
+        </div>
+
+        <!-- RESPONSIVE SVG STAGE (viewBox 760 x 440) -->
+        <div class="w-full overflow-hidden rounded-xl bg-slate-50/80 border border-slate-200">
+          <svg id="vpc-svg" viewBox="0 0 760 440" class="w-full h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glowPacket" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="glowPurple" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- ============================================================= -->
+            <!-- EXTERNAL ZONE (LEFT)                                          -->
+            <!-- ============================================================= -->
+            <text x="80" y="34" text-anchor="middle" font-size="10" font-weight="800" fill="#94a3b8" letter-spacing="0.06em">EXTERNAL NETWORKS</text>
+
+            <!-- Public Internet / Users Node -->
+            <g id="svg-node-internet">
+              <rect x="14" y="64" width="132" height="92" rx="14" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+              <text x="80" y="92" text-anchor="middle" font-size="18">🌐</text>
+              <text x="80" y="114" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Public Internet</text>
+              <text x="80" y="128" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">Users &amp; Attackers</text>
+              <rect x="28" y="135" width="104" height="16" rx="5" fill="#f1f5f9" />
+              <text x="80" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#334155">203.0.113.45</text>
+            </g>
+
+            <!-- Campus / Admin Office Node -->
+            <g id="svg-node-admin">
+              <rect x="14" y="284" width="132" height="92" rx="14" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
+              <text x="80" y="312" text-anchor="middle" font-size="18">🏢</text>
+              <text x="80" y="334" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Campus / Admin</text>
+              <text x="80" y="348" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">Office Network</text>
+              <rect x="26" y="355" width="108" height="16" rx="5" fill="#f5f3ff" />
+              <text x="80" y="366" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#6d28d9">192.168.50.10</text>
+            </g>
+
+            <!-- ============================================================= -->
+            <!-- CLOUD VPC CONTAINER (RIGHT)                                   -->
+            <!-- ============================================================= -->
+            <rect x="242" y="18" width="504" height="404" rx="18" fill="#eff6ff" fill-opacity="0.45" stroke="#3b82f6" stroke-width="2" stroke-dasharray="7 5" />
+            <rect x="262" y="8" width="196" height="22" rx="7" fill="#2563eb" />
+            <text x="360" y="22.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">My Cloud VPC • 10.0.0.0/16</text>
+
+            <!-- ============================================================= -->
+            <!-- SUBNETS INSIDE VPC                                            -->
+            <!-- ============================================================= -->
+            <!-- Public Subnet (10.0.1.0/24) -->
+            <rect x="298" y="42" width="432" height="174" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="1.75" />
+            <text x="314" y="61" font-size="11" font-weight="800" fill="#065f46">Public Subnet</text>
+            <text x="404" y="61" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#047857">10.0.1.0/24</text>
+            <rect x="598" y="48" width="120" height="18" rx="6" fill="#d1fae5" />
+            <text x="658" y="60.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">Route → IGW Enabled</text>
+
+            <!-- Private Subnet (10.0.2.0/24) -->
+            <rect x="298" y="232" width="432" height="174" rx="14" fill="#eef2ff" stroke="#6366f1" stroke-width="1.75" />
+            <text x="314" y="251" font-size="11" font-weight="800" fill="#312e81">Private Subnet</text>
+            <text x="406" y="251" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#4338ca">10.0.2.0/24</text>
+            <rect x="582" y="238" width="136" height="18" rx="6" fill="#e0e7ff" />
+            <text x="650" y="250.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3730a3">🔒 No Direct Internet</text>
+
+            <!-- ============================================================= -->
+            <!-- STATIC & DYNAMIC NETWORK CABLES                               -->
+            <!-- ============================================================= -->
+            <!-- Internet <-> IGW -->
+            <line x1="146" y1="110" x2="206" y2="110" stroke="#3b82f6" stroke-width="2.5" />
+
+            <!-- Admin <-> VGW (VPN Pipe — updated dynamically) -->
+            <g id="svg-vpn-pipe">
+              <!-- Rendered by JS -->
+            </g>
+
+            <!-- IGW <-> Web VM -->
+            <line x1="278" y1="110" x2="324" y2="128" stroke="#10b981" stroke-width="2.2" />
+
+            <!-- Web VM <-> DB VM (Internal VPC Route) -->
+            <line x1="422" y1="196" x2="478" y2="274" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 4" />
+
+            <!-- VGW <-> DB VM (Internal VPN Route) -->
+            <line x1="278" y1="330" x2="404" y2="330" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 4" />
+
+            <!-- DB VM <-> NAT Gateway <-> IGW (Dynamic opacity based on NAT toggle) -->
+            <g id="svg-nat-cables">
+              <line id="cable-db-nat" x1="566" y1="274" x2="626" y2="188" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 4" />
+              <path id="cable-nat-igw" d="M 626 88 C 626 68, 260 68, 242 82" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 4" />
+            </g>
+
+            <!-- ============================================================= -->
+            <!-- VPC BORDER GATEWAYS (IGW & VGW)                               -->
+            <!-- ============================================================= -->
+            <!-- Internet Gateway (IGW) -->
+            <g id="svg-node-igw">
+              <rect x="206" y="82" width="72" height="56" rx="12" fill="#2563eb" stroke="#1d4ed8" stroke-width="2" />
+              <text x="242" y="106" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">Internet</text>
+              <text x="242" y="119" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">Gateway</text>
+              <text x="242" y="131" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#bfdbfe">(IGW)</text>
+            </g>
+
+            <!-- VPN Gateway (VGW) -->
+            <g id="svg-node-vgw">
+              <rect id="vgw-rect" x="206" y="302" width="72" height="56" rx="12" fill="#94a3b8" stroke="#64748b" stroke-width="2" />
+              <text x="242" y="326" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">VPN</text>
+              <text x="242" y="339" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">Gateway</text>
+              <text x="242" y="351" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#f1f5f9">(VGW)</text>
+            </g>
+
+            <!-- ============================================================= -->
+            <!-- VIRTUAL MACHINES & NAT GATEWAY                                -->
+            <!-- ============================================================= -->
+            <!-- Web Server VM (Public Subnet) -->
+            <g id="svg-node-web">
+              <rect x="324" y="80" width="196" height="116" rx="14" fill="#ffffff" stroke="#10b981" stroke-width="2.2" />
+              <text x="422" y="102" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">🖥️ Web Server VM</text>
+              <text x="422" y="120" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#059669">Public: 54.12.8.20</text>
+              <text x="422" y="134" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#64748b">Private: 10.0.1.10</text>
+              <!-- Live Mini SG Shield Badge -->
+              <rect id="web-sg-bg" x="340" y="148" width="164" height="34" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2" />
+              <text id="web-sg-label" x="422" y="169" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#b91c1c">🛡️ SG: All Ports Closed</text>
+            </g>
+
+            <!-- NAT Gateway (Public Subnet) -->
+            <g id="svg-node-nat">
+              <rect id="nat-rect" x="556" y="88" width="144" height="100" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 3" />
+              <text x="628" y="114" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">🔀 NAT Gateway</text>
+              <text x="628" y="132" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#64748b">54.12.8.99</text>
+              <rect id="nat-pill-bg" x="582" y="146" width="92" height="22" rx="6" fill="#e2e8f0" />
+              <text id="nat-pill-txt" x="628" y="160.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#64748b">OFF</text>
+            </g>
+
+            <!-- Database VM (Private Subnet) -->
+            <g id="svg-node-db">
+              <rect x="404" y="274" width="216" height="116" rx="14" fill="#ffffff" stroke="#6366f1" stroke-width="2.2" />
+              <text x="512" y="296" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">🗄️ Database VM</text>
+              <text x="512" y="314" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#dc2626">No Public IP</text>
+              <text x="512" y="328" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#4338ca">Private: 10.0.2.50</text>
+              <!-- Live Mini SG Shield Badge -->
+              <rect id="db-sg-bg" x="420" y="342" width="184" height="34" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2" />
+              <text id="db-sg-label" x="512" y="363" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#b91c1c">🛡️ SG: All Ports Closed</text>
+            </g>
+
+            <!-- ============================================================= -->
+            <!-- ANIMATED PACKET & FLOATING RESULT BADGE LAYER                 -->
+            <!-- ============================================================= -->
+            <g id="svg-packet-layer"></g>
+            <g id="svg-badge-layer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- PACKET INSPECTOR & "WHAT JUST HAPPENED?" BOX -->
+      <div id="inspector-card" class="rounded-2xl bg-white border-2 border-slate-200 shadow-sm p-4 sm:p-5 transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Packet Inspector &amp; What Just Happened</span>
+          </div>
+          <span id="insp-decision" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+            READY
+          </span>
+        </div>
+
+        <!-- 4-Field Compact Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-xs">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Source IP</span>
+            <span id="insp-src" class="font-mono font-bold text-slate-800 text-[11px]">—</span>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Destination IP</span>
+            <span id="insp-dst" class="font-mono font-bold text-slate-800 text-[11px]">—</span>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Port / Protocol</span>
+            <span id="insp-port" class="font-mono font-bold text-slate-800 text-[11px]">—</span>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Tunnel / Encryption</span>
+            <span id="insp-enc" class="font-mono font-bold text-slate-800 text-[11px]">—</span>
+          </div>
+        </div>
+
+        <!-- Plain-English 2-Sentence Explanation -->
+        <p id="insp-explain" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+          Start with <strong>Mission 1</strong> above: enable <strong>HTTPS (TCP 443)</strong> in the Web VM Security Group, then click <strong>"1. Public User → Web VM"</strong> to watch the packet travel through the Internet Gateway!
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 1: CLOUD CHEAT SHEET                                                -->
+  <!-- ========================================================================= -->
+  <div id="modal-cheatsheet" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 bg-blue-50/70 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Cloud Networking Cheat Sheet</h3>
+          <p class="text-xs text-slate-600">Core concepts and how AWS, Google Cloud, and Azure name them</p>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-lg hover:bg-blue-100 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200">
+                <th class="py-2.5 px-3 font-extrabold text-slate-700 w-1/5">Concept</th>
+                <th class="py-2.5 px-3 font-extrabold text-slate-700 w-2/5">What It Does (Plain English)</th>
+                <th class="py-2.5 px-3 font-extrabold text-blue-800 bg-blue-50/60 w-2/5">AWS / Google Cloud / Azure</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-slate-900">VPC</td>
+                <td class="py-2.5 px-3 text-slate-600">Your own isolated virtual network in the cloud (e.g., <code class="font-mono">10.0.0.0/16</code>).</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">AWS VPC / GCP VPC / Azure VNet</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-emerald-800">Public Subnet</td>
+                <td class="py-2.5 px-3 text-slate-600">A subnet with a route to the Internet Gateway so VMs with Public IPs can serve users.</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">Public Subnet / Subnet w/ External IP</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-indigo-800">Private Subnet</td>
+                <td class="py-2.5 px-3 text-slate-600">A locked-down subnet for databases &amp; internal apps with <strong>no direct internet route</strong>.</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">Private Subnet / Internal Subnet</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-blue-800">Internet Gateway</td>
+                <td class="py-2.5 px-3 text-slate-600">The front door connecting your VPC's Public Subnet to the public internet.</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">AWS IGW / GCP Default Internet Route</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-amber-800">NAT Gateway</td>
+                <td class="py-2.5 px-3 text-slate-600">Lets Private Subnet VMs make <em>outbound</em> requests (like OS updates) while blocking inbound attacks.</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">AWS NAT GW / Cloud NAT / Azure NAT GW</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-purple-800">VPN Gateway</td>
+                <td class="py-2.5 px-3 text-slate-600">Terminates an encrypted IPSec tunnel from your campus/office directly into your private VPC.</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">AWS VGW / Cloud VPN / Azure VPN GW</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-rose-800">Security Group</td>
+                <td class="py-2.5 px-3 text-slate-600">A <strong>stateful</strong> virtual firewall on each VM: if inbound traffic is allowed, the reply is automatically allowed back out.</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">AWS SG / GCP Firewall Rules / Azure NSG</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-bold text-slate-900">CIDR (<code class="font-mono">/0</code> vs <code class="font-mono">/24</code>)</td>
+                <td class="py-2.5 px-3 text-slate-600"><code class="font-mono">0.0.0.0/0</code> means <strong>every IP on Earth</strong>. <code class="font-mono">10.0.1.0/24</code> restricts access to just 256 IPs in one subnet.</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700">Universal IPv4 CIDR Notation</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModals()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+          Back to Lab
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 2: QUICK QUIZ (3 Qs)                                                -->
+  <!-- ========================================================================= -->
+  <div id="modal-quiz" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 bg-purple-50/70 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Cloud Networking Quick Quiz</h3>
+          <p class="text-xs text-slate-600">Test your understanding of VPCs, VPNs, and Security Groups</p>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-lg hover:bg-purple-100 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <!-- Q1 -->
+        <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/60">
+          <p class="text-xs font-extrabold text-slate-800 mb-2.5">
+            1. Why should a Database VM be placed in a Private Subnet instead of a Public Subnet?
+          </p>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-2">
+            <button onclick="checkQuiz(1, 'a')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700 text-left">A) So it has no Public IP and cannot be reached directly from the internet</button>
+            <button onclick="checkQuiz(1, 'b')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700 text-left">B) Private Subnets have faster CPUs</button>
+          </div>
+          <div id="quiz-fb-1" class="hidden mt-2.5 text-xs rounded-lg p-2.5 font-semibold"></div>
+        </div>
+
+        <!-- Q2 -->
+        <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/60">
+          <p class="text-xs font-extrabold text-slate-800 mb-2.5">
+            2. What does setting a Security Group rule's Source to <code class="font-mono bg-slate-200 px-1 rounded">0.0.0.0/0</code> mean?
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="checkQuiz(2, 'a')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Block all traffic</button>
+            <button onclick="checkQuiz(2, 'b')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Allow traffic from ANY IP address on the internet</button>
+            <button onclick="checkQuiz(2, 'c')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Allow only VPN traffic</button>
+          </div>
+          <div id="quiz-fb-2" class="hidden mt-2.5 text-xs rounded-lg p-2.5 font-semibold"></div>
+        </div>
+
+        <!-- Q3 -->
+        <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/60">
+          <p class="text-xs font-extrabold text-slate-800 mb-2.5">
+            3. Why is using an encrypted Site-to-Site VPN Tunnel safer than opening SSH (Port 22) to <code class="font-mono bg-slate-200 px-1 rounded">0.0.0.0/0</code>?
+          </p>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-2">
+            <button onclick="checkQuiz(3, 'a')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700 text-left">A) It hides SSH from public internet bots and restricts login strictly to your trusted office/campus network</button>
+            <button onclick="checkQuiz(3, 'b')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700 text-left">B) VPNs remove the need for passwords</button>
+          </div>
+          <div id="quiz-fb-3" class="hidden mt-2.5 text-xs rounded-lg p-2.5 font-semibold"></div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModals()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition">
+          Back to Lab
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT SIMULATION & SVG PACKET ENGINE                                 -->
+  <!-- ========================================================================= -->
+  <script>
+    // Guided Missions Metadata
+    const MISSIONS = {
+      1: {
+        short: '1. Publish Website',
+        tip: 'Open HTTPS (TCP 443) on the Web VM Security Group, then click "1. Public User → Web VM" to verify users can reach your site.',
+      },
+      2: {
+        short: '2. Block Direct DB Access',
+        tip: 'Click "2. Internet Attacker → DB VM" to see how Private Subnets (no Public IP) stop internet attackers cold.',
+      },
+      3: {
+        short: '3. Build a VPN Tunnel',
+        tip: 'Turn ON the Site-to-Site VPN Tunnel, allow SSH (22) from VPN Only on Database VM SG, then test "3. Admin Laptop → DB VM".',
+      },
+      4: {
+        short: '4. Connect Web → DB',
+        tip: 'Switch to Database VM SG, allow MySQL (3306) strictly from Web Subnet (10.0.1.0/24), then test "4. Web VM → DB VM".',
+      },
+      5: {
+        short: '5. Private OS Updates',
+        tip: 'Turn ON the NAT Gateway, then click "5. DB VM → Internet" so the private database can download updates without a Public IP.',
+      },
+    };
+
+    // SVG Waypoint Coordinates
+    const PT = {
+      internet: { x: 80,  y: 110 },
+      admin:    { x: 80,  y: 330 },
+      igw:      { x: 242, y: 110 },
+      vgw:      { x: 242, y: 330 },
+      web:      { x: 422, y: 138 },
+      webSG:    { x: 344, y: 138 },
+      nat:      { x: 628, y: 138 },
+      db:       { x: 512, y: 332 },
+      dbSGTop:  { x: 478, y: 278 },
+      dbSGLeft: { x: 408, y: 332 },
+    };
+
+    // Application State
+    let state = {
+      vpnOn: false,
+      natOn: false,
+      activeSGTab: 'web',
+      activeMission: 1,
+      completedMissions: new Set(),
+      rules: {
+        web443: { on: false, src: '0.0.0.0/0' },
+        web22:  { on: false, src: '192.168.50.0/24' },
+        db3306: { on: false, src: '10.0.1.0/24' },
+        db22:   { on: false, src: '192.168.50.0/24' },
+      },
+      animFrame: null,
+      animTimeout: null,
+    };
+
+    // =========================================================================
+    // UI Helpers & Toast
+    // =========================================================================
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const cls = type === 'success'
+        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+        : 'bg-indigo-50 border-indigo-300 text-indigo-900';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border-2 px-4 py-3 shadow-lg text-xs font-bold transition-all duration-300 ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function completeMission(num) {
+      if (!state.completedMissions.has(num)) {
+        state.completedMissions.add(num);
+        showToast(`🎉 Mission ${num} Completed: ${MISSIONS[num].short.slice(3)}!`, 'success');
+        renderMissions();
+      }
+    }
+
+    // =========================================================================
+    // Control Handlers
+    // =========================================================================
+
+    function selectMission(num) {
+      state.activeMission = num;
+      // Helpful UX: auto-switch SG tab to match the mission
+      if (num === 1) switchSGTab('web');
+      if (num === 3 || num === 4) switchSGTab('db');
+      renderMissions();
+    }
+
+    function switchSGTab(tab) {
+      state.activeSGTab = tab;
+      document.getElementById('sg-panel-web').classList.toggle('hidden', tab !== 'web');
+      document.getElementById('sg-panel-db').classList.toggle('hidden', tab !== 'db');
+
+      const btnWeb = document.getElementById('sg-tab-web');
+      const btnDb  = document.getElementById('sg-tab-db');
+      if (tab === 'web') {
+        btnWeb.className = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm border border-slate-200 transition';
+        btnDb.className  = 'py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+      } else {
+        btnDb.className  = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-sm border border-slate-200 transition';
+        btnWeb.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-700 transition';
+      }
+    }
+
+    function onToggleVPN() {
+      state.vpnOn = document.getElementById('toggle-vpn').checked;
+      renderTopologyState();
+    }
+
+    function onToggleNAT() {
+      state.natOn = document.getElementById('toggle-nat').checked;
+      renderTopologyState();
+    }
+
+    function onRuleChange() {
+      state.rules.web443 = {
+        on: document.getElementById('rule-web-443').checked,
+        src: document.getElementById('src-web-443').value,
+      };
+      state.rules.web22 = {
+        on: document.getElementById('rule-web-22').checked,
+        src: document.getElementById('src-web-22').value,
+      };
+      state.rules.db3306 = {
+        on: document.getElementById('rule-db-3306').checked,
+        src: document.getElementById('src-db-3306').value,
+      };
+      state.rules.db22 = {
+        on: document.getElementById('rule-db-22').checked,
+        src: document.getElementById('src-db-22').value,
+      };
+      renderTopologyState();
+      renderSecurityPostureAlert();
+    }
+
+    function resetLab() {
+      cancelAnimation();
+      state.vpnOn = false;
+      state.natOn = false;
+      state.activeMission = 1;
+      state.completedMissions.clear();
+
+      document.getElementById('toggle-vpn').checked = false;
+      document.getElementById('toggle-nat').checked = false;
+
+      document.getElementById('rule-web-443').checked = false;
+      document.getElementById('src-web-443').value = '0.0.0.0/0';
+      document.getElementById('rule-web-22').checked = false;
+      document.getElementById('src-web-22').value = '192.168.50.0/24';
+
+      document.getElementById('rule-db-3306').checked = false;
+      document.getElementById('src-db-3306').value = '10.0.1.0/24';
+      document.getElementById('rule-db-22').checked = false;
+      document.getElementById('src-db-22').value = '192.168.50.0/24';
+
+      onRuleChange();
+      switchSGTab('web');
+      renderMissions();
+      setInspector(
+        'READY', '—', '—', '—', '—',
+        'Lab reset! Start with <strong>Mission 1</strong>: open HTTPS (443) on the Web VM Security Group and test Public User → Web VM.'
+      );
+      showToast('Lab reset to initial secure defaults.', 'info');
+    }
+
+    // =========================================================================
+    // Rendering: Missions, Security Posture Alert, & SVG Topology
+    // =========================================================================
+
+    function renderMissions() {
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`mission-btn-${i}`);
+        const done = state.completedMissions.has(i);
+        const active = state.activeMission === i;
+
+        let cls = 'mission-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ';
+        if (active) {
+          cls += 'bg-slate-900 text-white border-slate-900 shadow-sm';
+        } else if (done) {
+          cls += 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100';
+        } else {
+          cls += 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700';
+        }
+        btn.className = cls;
+        btn.innerHTML = `${done ? '<span class="text-emerald-500 font-extrabold">✓</span>' : ''}<span>${MISSIONS[i].short}</span>`;
+      }
+
+      document.getElementById('mission-tip-text').textContent = MISSIONS[state.activeMission].tip;
+      document.getElementById('mission-progress-count').textContent = `${state.completedMissions.size} / 5 Done`;
+    }
+
+    function renderSecurityPostureAlert() {
+      const warnings = [];
+      if (state.rules.web22.on && state.rules.web22.src === '0.0.0.0/0') {
+        warnings.push('Web VM SSH (Port 22)');
+      }
+      if (state.rules.db22.on && state.rules.db22.src === '0.0.0.0/0') {
+        warnings.push('Database VM SSH (Port 22)');
+      }
+      if (state.rules.db3306.on && state.rules.db3306.src === '0.0.0.0/0') {
+        warnings.push('Database VM MySQL (Port 3306)');
+      }
+
+      const box = document.getElementById('security-alert-box');
+      if (warnings.length > 0) {
+        document.getElementById('security-alert-text').textContent =
+          `Warning: Opening ${warnings.join(' & ')} to 0.0.0.0/0 (Anywhere) exposes your VM to automated bots on the public internet! Restrict Source to VPN Only or Web Subnet instead.`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function renderTopologyState() {
+      // 1. VPN Tunnel Status Badge & SVG Pipe
+      const vpnBadge = document.getElementById('vpn-status-badge');
+      const vgwRect  = document.getElementById('vgw-rect');
+      const vpnPipe  = document.getElementById('svg-vpn-pipe');
+
+      if (state.vpnOn) {
+        vpnBadge.textContent = 'Encrypted Tunnel Active • 192.168.50.0/24 ↔ 10.0.0.0/16';
+        vpnBadge.className = 'mt-1 inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-purple-600 text-white';
+        vgwRect.setAttribute('fill', '#7c3aed');
+        vgwRect.setAttribute('stroke', '#5b21b6');
+        vpnPipe.innerHTML = `
+          <line x1="146" y1="330" x2="206" y2="330" stroke="#a855f7" stroke-width="10" stroke-opacity="0.28" filter="url(#glowPurple)" />
+          <line x1="146" y1="330" x2="206" y2="330" stroke="#7c3aed" stroke-width="3" class="vpn-tunnel-flow" />
+          <circle cx="176" cy="330" r="11" fill="#7c3aed" stroke="#ffffff" stroke-width="2" />
+          <text x="176" y="334" text-anchor="middle" font-size="10">🔒</text>
+          <text x="176" y="311" text-anchor="middle" font-size="8.5" font-weight="800" fill="#6d28d9">IPSec VPN</text>
+        `;
+      } else {
+        vpnBadge.textContent = 'Disconnected';
+        vpnBadge.className = 'mt-1 inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600';
+        vgwRect.setAttribute('fill', '#94a3b8');
+        vgwRect.setAttribute('stroke', '#64748b');
+        vpnPipe.innerHTML = `
+          <line x1="146" y1="330" x2="206" y2="330" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 4" />
+          <text x="176" y="320" text-anchor="middle" font-size="8.5" font-weight="700" fill="#94a3b8">No VPN</text>
+        `;
+      }
+
+      // 2. NAT Gateway Status Badge & SVG Styling
+      const natBadge  = document.getElementById('nat-status-badge');
+      const natRect   = document.getElementById('nat-rect');
+      const natPillBg = document.getElementById('nat-pill-bg');
+      const natPillTx = document.getElementById('nat-pill-txt');
+      const cDbNat    = document.getElementById('cable-db-nat');
+      const cNatIgw   = document.getElementById('cable-nat-igw');
+
+      if (state.natOn) {
+        natBadge.textContent = 'Active • Outbound Updates Enabled (54.12.8.99)';
+        natBadge.className = 'mt-1 inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-600 text-white';
+        natRect.setAttribute('fill', '#ecfdf5');
+        natRect.setAttribute('stroke', '#10b981');
+        natRect.removeAttribute('stroke-dasharray');
+        natPillBg.setAttribute('fill', '#10b981');
+        natPillTx.setAttribute('fill', '#ffffff');
+        natPillTx.textContent = 'ACTIVE ✓';
+        cDbNat.setAttribute('stroke', '#f59e0b');
+        cNatIgw.setAttribute('stroke', '#f59e0b');
+      } else {
+        natBadge.textContent = 'Disabled • Private Subnet Offline';
+        natBadge.className = 'mt-1 inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600';
+        natRect.setAttribute('fill', '#f8fafc');
+        natRect.setAttribute('stroke', '#cbd5e1');
+        natRect.setAttribute('stroke-dasharray', '5 3');
+        natPillBg.setAttribute('fill', '#e2e8f0');
+        natPillTx.setAttribute('fill', '#64748b');
+        natPillTx.textContent = 'OFF';
+        cDbNat.setAttribute('stroke', '#cbd5e1');
+        cNatIgw.setAttribute('stroke', '#cbd5e1');
+      }
+
+      // 3. Web VM Mini Security Group Shield Badge
+      const webOpen = [];
+      if (state.rules.web443.on) webOpen.push(':443');
+      if (state.rules.web22.on)  webOpen.push(':22');
+      const webBg = document.getElementById('web-sg-bg');
+      const webLb = document.getElementById('web-sg-label');
+      if (webOpen.length > 0) {
+        webBg.setAttribute('fill', '#ecfdf5');
+        webBg.setAttribute('stroke', '#34d399');
+        webLb.setAttribute('fill', '#065f46');
+        webLb.textContent = `🛡️ SG Open: ${webOpen.join(', ')}`;
+      } else {
+        webBg.setAttribute('fill', '#fef2f2');
+        webBg.setAttribute('stroke', '#fca5a5');
+        webLb.setAttribute('fill', '#b91c1c');
+        webLb.textContent = '🛡️ SG: All Ports Closed';
+      }
+
+      // 4. DB VM Mini Security Group Shield Badge
+      const dbOpen = [];
+      if (state.rules.db3306.on) dbOpen.push(':3306');
+      if (state.rules.db22.on)   dbOpen.push(':22');
+      const dbBg = document.getElementById('db-sg-bg');
+      const dbLb = document.getElementById('db-sg-label');
+      if (dbOpen.length > 0) {
+        dbBg.setAttribute('fill', '#eef2ff');
+        dbBg.setAttribute('stroke', '#818cf8');
+        dbLb.setAttribute('fill', '#3730a3');
+        dbLb.textContent = `🛡️ SG Open: ${dbOpen.join(', ')}`;
+      } else {
+        dbBg.setAttribute('fill', '#fef2f2');
+        dbBg.setAttribute('stroke', '#fca5a5');
+        dbLb.setAttribute('fill', '#b91c1c');
+        dbLb.textContent = '🛡️ SG: All Ports Closed';
+      }
+    }
+
+    // =========================================================================
+    // Traffic Simulation & Packet Evaluation
+    // =========================================================================
+
+    function runTrafficTest(testKey) {
+      cancelAnimation();
+
+      let result = null;
+
+      if (testKey === 'public-web') {
+        const allow = state.rules.web443.on && state.rules.web443.src === '0.0.0.0/0';
+        if (allow) {
+          result = {
+            allowed: true,
+            path: [PT.internet, PT.igw, PT.web],
+            color: '#10b981',
+            badgeText: 'ALLOWED ✓',
+            src: '203.0.113.45',
+            dst: '54.12.8.20 (Web VM)',
+            port: 'TCP 443 (HTTPS)',
+            enc: 'TLS / Public Internet',
+            explain: '<strong>Website Reached!</strong> The Internet Gateway routed the user to the Web VM\'s Public IP, and the Web VM Security Group allowed TCP 443. Because Security Groups are <em>stateful</em>, the response packet returned automatically!',
+            mission: 1,
+          };
+        } else {
+          result = {
+            allowed: false,
+            path: [PT.internet, PT.igw, PT.webSG],
+            color: '#f43f5e',
+            badgeText: 'BLOCKED: SG Denies :443',
+            src: '203.0.113.45',
+            dst: '54.12.8.20 (Web VM)',
+            port: 'TCP 443 (HTTPS)',
+            enc: 'Public Internet',
+            explain: '<strong>Blocked by Web VM Security Group!</strong> The packet reached the Web VM, but its firewall currently denies HTTPS (Port 443) from 0.0.0.0/0. Check the HTTPS rule in Web VM SG to publish your site.',
+          };
+        }
+      } else if (testKey === 'attacker-db') {
+        // Private Subnet has NO Public IP -> always blocked at IGW!
+        result = {
+          allowed: false,
+          path: [PT.internet, PT.igw],
+          color: '#f43f5e',
+          badgeText: 'NO ROUTE: Private IP',
+          src: '203.0.113.45 (Attacker)',
+          dst: '10.0.2.50 (DB VM)',
+          port: 'TCP 3306 (MySQL)',
+          enc: 'Public Internet',
+          explain: '<strong>Attack Blocked at the VPC Border!</strong> Because the Database VM sits in a Private Subnet with <em>no Public IP</em>, the Internet Gateway has no route to it—protecting your database even if someone scans the internet.',
+          mission: 2,
+        };
+      } else if (testKey === 'admin-db') {
+        if (!state.vpnOn) {
+          result = {
+            allowed: false,
+            path: [PT.admin, { x: 176, y: 330 }],
+            color: '#f43f5e',
+            badgeText: 'BLOCKED: VPN OFF',
+            src: '192.168.50.10 (Admin)',
+            dst: '10.0.2.50 (DB VM)',
+            port: 'TCP 22 (SSH)',
+            enc: 'No VPN Tunnel',
+            explain: '<strong>Connection Failed (No VPN)!</strong> Your Admin Laptop cannot reach a Private IP (10.0.2.50) over the public internet. Turn ON the <strong>Site-to-Site VPN Tunnel</strong> to build an encrypted bridge into the VPC.',
+          };
+        } else if (!state.rules.db22.on) {
+          result = {
+            allowed: false,
+            path: [PT.admin, PT.vgw, PT.dbSGLeft],
+            color: '#f43f5e',
+            badgeText: 'BLOCKED: SG Denies :22',
+            src: '192.168.50.10 (Admin)',
+            dst: '10.0.2.50 (DB VM)',
+            port: 'TCP 22 (SSH)',
+            enc: 'IPSec VPN Encrypted 🔒',
+            explain: '<strong>Reached DB VM via VPN, but Blocked by Firewall!</strong> The encrypted VPN tunnel delivered your packet, but the Database VM Security Group denies SSH (Port 22). Enable SSH (22) from VPN Only.',
+          };
+        } else {
+          result = {
+            allowed: true,
+            path: [PT.admin, PT.vgw, PT.db],
+            color: '#7c3aed',
+            badgeText: 'ALLOWED ✓ (VPN)',
+            src: '192.168.50.10 (Admin)',
+            dst: '10.0.2.50 (DB VM)',
+            port: 'TCP 22 (SSH)',
+            enc: 'IPSec VPN Encrypted 🔒',
+            explain: '<strong>Secure Admin Login Succeeded!</strong> Your SSH session traveled through the encrypted IPSec VPN tunnel to the VPN Gateway and passed the Database VM Security Group without ever exposing Port 22 to the public internet.',
+            mission: state.rules.db22.src === '192.168.50.0/24' ? 3 : null,
+          };
+        }
+      } else if (testKey === 'web-db') {
+        const allow = state.rules.db3306.on;
+        if (allow) {
+          result = {
+            allowed: true,
+            path: [PT.web, PT.db],
+            color: '#10b981',
+            badgeText: 'ALLOWED ✓',
+            src: '10.0.1.10 (Web VM)',
+            dst: '10.0.2.50 (DB VM)',
+            port: 'TCP 3306 (MySQL)',
+            enc: 'Private VPC Backbone',
+            explain: '<strong>Web App Connected to Database!</strong> Traffic stayed 100% inside your private VPC network (10.0.1.10 → 10.0.2.50) and was approved by the Database VM Security Group on Port 3306.',
+            mission: state.rules.db3306.src === '10.0.1.0/24' ? 4 : null,
+          };
+        } else {
+          result = {
+            allowed: false,
+            path: [PT.web, PT.dbSGTop],
+            color: '#f43f5e',
+            badgeText: 'BLOCKED: SG Denies :3306',
+            src: '10.0.1.10 (Web VM)',
+            dst: '10.0.2.50 (DB VM)',
+            port: 'TCP 3306 (MySQL)',
+            enc: 'Private VPC Backbone',
+            explain: '<strong>Blocked by Database VM Security Group!</strong> Even inside the same VPC, Security Groups block traffic by default. Enable MySQL (3306) from the Web Subnet (10.0.1.0/24) in Database VM SG.',
+          };
+        }
+      } else if (testKey === 'db-internet') {
+        if (!state.natOn) {
+          result = {
+            allowed: false,
+            path: [PT.db, PT.nat],
+            color: '#f43f5e',
+            badgeText: 'BLOCKED: NO NAT GW',
+            src: '10.0.2.50 (DB VM)',
+            dst: '203.0.113.45 (Updates)',
+            port: 'TCP 443 (Outbound)',
+            enc: 'No Outbound Route',
+            explain: '<strong>Cannot Download Updates!</strong> The Database VM has no Public IP and the NAT Gateway is currently OFF. Turn ON the <strong>NAT Gateway</strong> in the Public Subnet to enable outbound-only internet access.',
+          };
+        } else {
+          result = {
+            allowed: true,
+            path: [PT.db, PT.nat, PT.igw, PT.internet],
+            color: '#f59e0b',
+            badgeText: 'ALLOWED ✓ (via NAT)',
+            src: '10.0.2.50 → 54.12.8.99',
+            dst: '203.0.113.45 (Updates)',
+            port: 'TCP 443 (Outbound)',
+            enc: 'NAT Translated',
+            explain: '<strong>OS Updates Downloaded Safely!</strong> The NAT Gateway translated the DB VM\'s private IP to 54.12.8.99 so it could fetch updates from the internet—while still blocking anyone on the internet from initiating a connection back in.',
+            mission: 5,
+          };
+        }
+      }
+
+      animatePacketSequence(result);
+    }
+
+    // =========================================================================
+    // Hop-by-Hop SVG Packet Animation (with Stateful Return Packet)
+    // =========================================================================
+
+    function animatePacketSequence(res) {
+      document.getElementById('packet-busy-pill').classList.remove('hidden');
+
+      animatePolyline(res.path, res.color, 360, () => {
+        const endPt = res.path[res.path.length - 1];
+        showSvgBadge(endPt.x, endPt.y - 24, res.badgeText, res.allowed ? '#059669' : '#e11d48');
+
+        setInspector(
+          res.allowed ? 'ALLOWED' : 'BLOCKED',
+          res.src, res.dst, res.port, res.enc, res.explain
+        );
+
+        if (res.mission) {
+          completeMission(res.mission);
+        }
+
+        if (res.allowed) {
+          // Animate quick stateful return packet!
+          const revPath = [...res.path].reverse();
+          state.animTimeout = setTimeout(() => {
+            animatePolyline(revPath, '#0ea5e9', 220, () => {
+              state.animTimeout = setTimeout(() => {
+                document.getElementById('svg-packet-layer').innerHTML = '';
+                document.getElementById('packet-busy-pill').classList.add('hidden');
+              }, 350);
+            });
+          }, 300);
+        } else {
+          state.animTimeout = setTimeout(() => {
+            document.getElementById('svg-packet-layer').innerHTML = '';
+            document.getElementById('packet-busy-pill').classList.add('hidden');
+          }, 1100);
+        }
+      });
+    }
+
+    function animatePolyline(points, color, msPerSeg, onDone) {
+      const layer = document.getElementById('svg-packet-layer');
+      layer.innerHTML = `<circle id="live-pkt" cx="${points[0].x}" cy="${points[0].y}" r="8" fill="${color}" stroke="#ffffff" stroke-width="2.5" filter="url(#glowPacket)" />`;
+      const dot = document.getElementById('live-pkt');
+
+      const segs = points.length - 1;
+      const totalMs = segs * msPerSeg;
+      const t0 = performance.now();
+
+      function frame(now) {
+        const elapsed = now - t0;
+        const p = Math.min(elapsed / totalMs, 1);
+        const sFloat = p * segs;
+        const idx = Math.min(Math.floor(sFloat), segs - 1);
+        const t = sFloat - idx;
+
+        const a = points[idx];
+        const b = points[idx + 1];
+        dot.setAttribute('cx', a.x + (b.x - a.x) * t);
+        dot.setAttribute('cy', a.y + (b.y - a.y) * t);
+
+        if (p < 1) {
+          state.animFrame = requestAnimationFrame(frame);
+        } else {
+          onDone();
+        }
+      }
+      state.animFrame = requestAnimationFrame(frame);
+    }
+
+    function showSvgBadge(x, y, text, bgColor) {
+      const badgeLayer = document.getElementById('svg-badge-layer');
+      // Keep badge inside SVG viewBox bounds
+      const w = Math.max(92, text.length * 6.8 + 18);
+      const clampedX = Math.max(w / 2 + 6, Math.min(760 - w / 2 - 6, x));
+      const clampedY = Math.max(24, y);
+
+      badgeLayer.innerHTML = `
+        <g class="svg-badge-pop">
+          <rect x="${clampedX - w / 2}" y="${clampedY - 12}" width="${w}" height="24" rx="12" fill="${bgColor}" stroke="#ffffff" stroke-width="1.8" />
+          <text x="${clampedX}" y="${clampedY + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="800" fill="#ffffff">${text}</text>
+        </g>
+      `;
+    }
+
+    function cancelAnimation() {
+      if (state.animFrame) cancelAnimationFrame(state.animFrame);
+      if (state.animTimeout) clearTimeout(state.animTimeout);
+      document.getElementById('svg-packet-layer').innerHTML = '';
+      document.getElementById('svg-badge-layer').innerHTML = '';
+      document.getElementById('packet-busy-pill').classList.add('hidden');
+    }
+
+    function setInspector(status, src, dst, port, enc, htmlExplain) {
+      const card  = document.getElementById('inspector-card');
+      const badge = document.getElementById('insp-decision');
+      badge.textContent = status;
+
+      if (status === 'ALLOWED') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+        card.className  = 'rounded-2xl bg-white border-2 border-emerald-300 shadow-sm p-4 sm:p-5 transition-all';
+      } else if (status === 'BLOCKED') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        card.className  = 'rounded-2xl bg-white border-2 border-rose-300 shadow-sm p-4 sm:p-5 transition-all';
+      } else {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        card.className  = 'rounded-2xl bg-white border-2 border-slate-200 shadow-sm p-4 sm:p-5 transition-all';
+      }
+
+      document.getElementById('insp-src').textContent  = src;
+      document.getElementById('insp-dst').textContent  = dst;
+      document.getElementById('insp-port').textContent = port;
+      document.getElementById('insp-enc').textContent  = enc;
+      document.getElementById('insp-explain').innerHTML = htmlExplain;
+    }
+
+    // =========================================================================
+    // Modals & Quiz Logic
+    // =========================================================================
+
+    function openModal(which) {
+      closeModals();
+      document.getElementById(`modal-${which}`).classList.remove('hidden');
+    }
+
+    function closeModals() {
+      document.getElementById('modal-cheatsheet').classList.add('hidden');
+      document.getElementById('modal-quiz').classList.add('hidden');
+    }
+
+    function checkQuiz(qNum, choice) {
+      const key = {
+        1: {
+          correct: 'a',
+          ok: '✓ Correct! Placing a Database VM in a Private Subnet removes its Public IP and direct internet route, stopping external attackers at the VPC border.',
+          no: '✗ Not quite! Private Subnets use the same hardware—their purpose is network isolation so databases cannot be reached directly from the internet.',
+        },
+        2: {
+          correct: 'b',
+          ok: '✓ Correct! 0.0.0.0/0 matches every IPv4 address on Earth. It is great for public websites (HTTPS 443), but dangerous for SSH (22) or MySQL (3306).',
+          no: '✗ Not quite! 0.0.0.0/0 is CIDR notation for "Anywhere on the internet".',
+        },
+        3: {
+          correct: 'a',
+          ok: '✓ Correct! An encrypted VPN tunnel lets admins reach Private Subnet VMs securely while keeping Port 22 completely invisible to public internet bots.',
+          no: '✗ Not quite! You still authenticate with SSH keys/passwords—the VPN adds an encrypted private network boundary around your admin traffic.',
+        },
+      }[qNum];
+
+      const fb = document.getElementById(`quiz-fb-${qNum}`);
+      const right = choice === key.correct;
+      fb.textContent = right ? key.ok : key.no;
+      fb.className = `mt-2.5 text-xs rounded-lg p-2.5 font-semibold border ${
+        right ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+      }`;
+      fb.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // Boot Application
+    // =========================================================================
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchSGTab('web');
+      renderMissions();
+      renderTopologyState();
+      renderSecurityPostureAlert();
+    });
+  </script>
+</body>
+</html>
