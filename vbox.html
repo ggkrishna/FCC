@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VM Networking Lab: How Virtual Machines Connect</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Smooth UI transitions */
+    .node-card {
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, transform 0.2s ease;
+    }
+    .cable-line {
+      transition: stroke 0.3s ease, stroke-opacity 0.3s ease, stroke-width 0.3s ease;
+    }
+    /* Animated dashed flow for active cables */
+    @keyframes cableFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .cable-active-flow {
+      stroke-dasharray: 6 6;
+      animation: cableFlow 1.1s linear infinite;
+    }
+    /* Toggle switch styling */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #d97706;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #f59e0b;
+    }
+    /* Pop-in animation for NAT / Blocked badges */
+    @keyframes badgePop {
+      0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+      85% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0; }
+    }
+    .floating-badge-anim {
+      animation: badgePop 1.6s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ========================================================================= -->
+  <!-- TOP HEADER BAR                                                            -->
+  <!-- ========================================================================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-purple-600 to-emerald-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              VM Networking Lab: How Virtual Machines Connect
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Explore VirtualBox networking modes &amp; see how virtual packets travel
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Modal Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openModal('cloud')" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+            Cloud VPC Bridge
+          </button>
+          <button onclick="openModal('study')" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Cheat Sheet &amp; Quiz
+          </button>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MODE SELECTOR TABS (4 Modes)                                        -->
+      <!-- =================================================================== -->
+      <div class="mt-3.5 pt-3 border-t border-slate-100 grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <button onclick="selectMode('nat')" id="mode-tab-nat" class="mode-tab text-left px-3.5 py-2.5 rounded-xl border-2 transition">
+          <div class="text-xs font-extrabold">1. NAT (Default)</div>
+          <div class="text-[11px] opacity-80 mt-0.5">Internet works, VM is hidden</div>
+        </button>
+
+        <button onclick="selectMode('bridged')" id="mode-tab-bridged" class="mode-tab text-left px-3.5 py-2.5 rounded-xl border-2 transition">
+          <div class="text-xs font-extrabold">2. Bridged Adapter</div>
+          <div class="text-[11px] opacity-80 mt-0.5">VM joins your real Wi-Fi/LAN</div>
+        </button>
+
+        <button onclick="selectMode('hostonly')" id="mode-tab-hostonly" class="mode-tab text-left px-3.5 py-2.5 rounded-xl border-2 transition">
+          <div class="text-xs font-extrabold">3. Host-Only</div>
+          <div class="text-[11px] opacity-80 mt-0.5">Private lab with your laptop</div>
+        </button>
+
+        <button onclick="selectMode('internal')" id="mode-tab-internal" class="mode-tab text-left px-3.5 py-2.5 rounded-xl border-2 transition">
+          <div class="text-xs font-extrabold">4. Internal Network</div>
+          <div class="text-[11px] opacity-80 mt-0.5">Air-gapped: VMs only</div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN 2-COLUMN WORKSPACE                                                   -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- ===================================================================== -->
+    <!-- LEFT COLUMN: INTERACTIVE CONTROLS & PACKET INSPECTOR (5 cols)         -->
+    <!-- ===================================================================== -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- 1. TEST A CONNECTION PANEL -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Test a Connection</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Click any test to send a live virtual packet</p>
+          </div>
+          <span id="sending-indicator" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 animate-pulse">
+            Sending...
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="runTest('vm1-internet')" class="test-btn group text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-300 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800 group-hover:text-emerald-900">VM 1 → Internet</span>
+              <span class="text-xs">🌐</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Browse google.com</div>
+          </button>
+
+          <button onclick="runTest('vm1-vm2')" class="test-btn group text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-300 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800 group-hover:text-emerald-900">VM 1 ↔ VM 2</span>
+              <span class="text-xs">🔁</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">SSH / Ping between VMs</div>
+          </button>
+
+          <button onclick="runTest('host-vm1')" class="test-btn group text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-blue-50 hover:border-blue-300 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800 group-hover:text-blue-900">Host Laptop → VM 1</span>
+              <span class="text-xs">💻</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Visit VM1 Web Server</div>
+          </button>
+
+          <button onclick="runTest('friend-vm1')" class="test-btn group text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-blue-50 hover:border-blue-300 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800 group-hover:text-blue-900">Friend's Laptop → VM 1</span>
+              <span class="text-xs">👥</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Access from same Wi-Fi</div>
+          </button>
+        </div>
+
+        <!-- Contextual NAT Port Forwarding Toggle (Only visible in NAT mode) -->
+        <div id="nat-portfwd-box" class="mt-3.5 rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+              <span>🔑</span> NAT Port Forwarding
+            </div>
+            <div class="text-[11px] text-amber-800/90 mt-0.5">
+              Enable Port Forwarding (<code class="font-mono font-bold">Host :8080 → VM1 :80</code>)
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="portfwd-toggle" onchange="togglePortForwarding()" class="sr-only peer" />
+            <div class="w-11 h-6 bg-amber-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-amber-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 2. "WHAT JUST HAPPENED?" NARRATOR CARD + PACKET ENVELOPE -->
+      <div id="narrator-card" class="rounded-2xl bg-white border-2 border-slate-200 shadow-sm p-4 sm:p-5 transition-all">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">What Just Happened?</span>
+          <span id="narrator-status" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+            READY
+          </span>
+        </div>
+        <p id="narrator-text" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+          Welcome! You are currently in <strong>NAT (Default)</strong> mode. Click any of the 4 connection test buttons above to watch a virtual packet travel through the network.
+        </p>
+
+        <!-- Mini Packet Envelope Box -->
+        <div class="mt-3.5 rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span>✉️</span> Packet Envelope Inspector
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white rounded-lg border border-slate-200 px-2.5 py-1.5">
+              <span class="text-[10px] text-slate-400 block">Source IP</span>
+              <span id="pkt-src" class="font-mono font-bold text-slate-800">—</span>
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 px-2.5 py-1.5">
+              <span class="text-[10px] text-slate-400 block">Destination IP</span>
+              <span id="pkt-dst" class="font-mono font-bold text-slate-800">—</span>
+            </div>
+          </div>
+          <div id="pkt-nat-row" class="hidden rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900">
+            <!-- Populated when NAT translates -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. LIVE CONNECTIVITY SCORECARD -->
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+          Live Connectivity Scorecard
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="font-semibold text-slate-700">VM → Internet</span>
+            <span id="score-internet" class="font-bold"></span>
+          </div>
+          <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="font-semibold text-slate-700">VM1 ↔ VM2</span>
+            <span id="score-vm2vm" class="font-bold"></span>
+          </div>
+          <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="font-semibold text-slate-700">Host → VM</span>
+            <span id="score-host" class="font-bold"></span>
+          </div>
+          <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+            <span class="font-semibold text-slate-700">LAN → VM</span>
+            <span id="score-lan" class="font-bold"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- RIGHT COLUMN: LIVE ANIMATED NETWORK TOPOLOGY DIAGRAM (7 cols)         -->
+    <!-- ===================================================================== -->
+    <section class="lg:col-span-7">
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Live Network Topology</h2>
+            <p id="topology-subtitle" class="text-xs font-semibold text-slate-700">NAT Mode: Each VM sits behind its own private Virtual NAT Router</p>
+          </div>
+          <div class="flex items-center gap-3 text-[10px] font-semibold text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span>Active Link</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-slate-300 border-b border-dashed border-slate-400 inline-block"></span>Inactive / Blocked</span>
+          </div>
+        </div>
+
+        <!-- RELATIVE TOPOLOGY STAGE WITH SVG OVERLAY -->
+        <div id="topology-stage" class="relative rounded-2xl bg-slate-50/70 border border-slate-200 p-4 sm:p-5 overflow-hidden select-none">
+
+          <!-- Dynamic SVG Cable & Packet Layer (sits behind/over nodes cleanly) -->
+          <svg id="topology-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10">
+            <defs>
+              <filter id="packetGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <g id="svg-cables"></g>
+            <g id="svg-packets"></g>
+          </svg>
+
+          <!-- Floating Animation Badge Container (IP Translated! / BLOCKED) -->
+          <div id="floating-badges" class="absolute inset-0 pointer-events-none z-30"></div>
+
+          <!-- TOP CONTAINER: YOUR PHYSICAL LAPTOP (HOST OS: WINDOWS 11) -->
+          <div class="relative z-20 rounded-2xl bg-blue-50/60 border-2 border-blue-200 p-3.5 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                <span class="text-xs font-extrabold text-blue-950">Your Physical Laptop (Host OS: Windows 11)</span>
+              </div>
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200">
+                Real Wi-Fi NIC: 192.168.1.100
+              </span>
+            </div>
+
+            <!-- INNER CONTAINER: VIRTUALBOX HYPERVISOR LAYER -->
+            <div class="rounded-xl bg-purple-50/70 border-2 border-purple-200 p-3 sm:p-3.5 mb-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-800">
+                  VirtualBox Hypervisor Layer
+                </span>
+                <span id="nat-bubble-note" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                  Same IP (10.0.2.15) in 2 isolated NAT bubbles!
+                </span>
+              </div>
+
+              <!-- ROW 1: VM 1 & VM 2 -->
+              <div class="grid grid-cols-2 gap-4 sm:gap-8 mb-8">
+                <!-- VM 1 -->
+                <div id="node-vm1" class="node-card rounded-xl bg-white border-2 border-emerald-400 p-3 shadow-sm text-center">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold text-xs mb-1">
+                    VM1
+                  </div>
+                  <div class="text-xs font-extrabold text-slate-900">VM 1 (Ubuntu Server)</div>
+                  <div id="ip-vm1" class="mt-1 inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    10.0.2.15
+                  </div>
+                </div>
+
+                <!-- VM 2 -->
+                <div id="node-vm2" class="node-card rounded-xl bg-white border-2 border-emerald-400 p-3 shadow-sm text-center">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold text-xs mb-1">
+                    VM2
+                  </div>
+                  <div class="text-xs font-extrabold text-slate-900">VM 2 (Ubuntu Client)</div>
+                  <div id="ip-vm2" class="mt-1 inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    10.0.2.15
+                  </div>
+                </div>
+              </div>
+
+              <!-- ROW 2: VIRTUAL NETWORK ENGINE (Center) -->
+              <div class="flex justify-center">
+                <div id="node-vswitch" class="node-card w-full sm:w-3/4 rounded-xl bg-amber-50 border-2 border-amber-400 px-4 py-2.5 shadow-sm text-center">
+                  <div id="vswitch-title" class="text-xs font-extrabold text-amber-950">
+                    🔀 Virtual NAT Router (10.0.2.2)
+                  </div>
+                  <div id="vswitch-desc" class="text-[11px] text-amber-800 mt-0.5">
+                    Translates VM IP → Host IP for internet; blocks incoming traffic
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ROW 3: HOST NETWORK ADAPTER (Bottom of Laptop Box) -->
+            <div class="flex justify-center">
+              <div id="node-host" class="node-card w-full sm:w-3/4 rounded-xl bg-white border-2 border-blue-400 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm">💻</span>
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">Host Network Adapter</div>
+                    <div id="host-sublabel" class="text-[10px] text-slate-500">Windows 11 Wi-Fi / Ethernet</div>
+                  </div>
+                </div>
+                <span id="ip-host" class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200">
+                  192.168.1.100
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SPACER FOR CABLES EXITING LAPTOP -->
+          <div class="h-10"></div>
+
+          <!-- BOTTOM EXTERNAL AREA: ROUTER, FRIEND'S LAPTOP, INTERNET -->
+          <div class="relative z-20 grid grid-cols-3 gap-3 sm:gap-4 items-stretch">
+            <!-- Friend's Laptop -->
+            <div id="node-friend" class="node-card rounded-xl bg-white border-2 border-blue-300 p-3 shadow-sm text-center flex flex-col justify-center">
+              <div class="text-base mb-0.5">👥</div>
+              <div class="text-[11px] sm:text-xs font-extrabold text-slate-900 leading-tight">Friend's Laptop</div>
+              <div class="mt-1 inline-block font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                192.168.1.120
+              </div>
+            </div>
+
+            <!-- Home / Campus Router -->
+            <div id="node-router" class="node-card rounded-xl bg-white border-2 border-blue-500 p-3 shadow-sm text-center flex flex-col justify-center">
+              <div class="text-base mb-0.5">📡</div>
+              <div class="text-[11px] sm:text-xs font-extrabold text-slate-900 leading-tight">Home / Campus Router</div>
+              <div class="mt-1 inline-block font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                192.168.1.1
+              </div>
+            </div>
+
+            <!-- The Internet -->
+            <div id="node-internet" class="node-card rounded-xl bg-white border-2 border-slate-400 p-3 shadow-sm text-center flex flex-col justify-center">
+              <div class="text-base mb-0.5">🌐</div>
+              <div class="text-[11px] sm:text-xs font-extrabold text-slate-900 leading-tight">The Internet</div>
+              <div class="mt-1 inline-block font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                google.com
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 1: CLOUD VPC BRIDGE                                                 -->
+  <!-- ========================================================================= -->
+  <div id="modal-cloud" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 bg-blue-50/60 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Cloud VPC Bridge: VirtualBox → AWS / Azure / GCP</h3>
+          <p class="text-xs text-slate-600">How these 4 laptop networking modes scale up to real Cloud Computing</p>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-lg hover:bg-blue-100 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-3.5 text-xs">
+        <div class="rounded-xl border border-purple-200 bg-purple-50/50 p-3.5">
+          <div class="font-extrabold text-purple-900 mb-1">VirtualBox Virtual Switch → Cloud VPC (Virtual Private Cloud)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Just like VirtualBox creates software switches inside your laptop, AWS, Azure, and Google Cloud create a <strong>Virtual Private Cloud (VPC)</strong>—your own isolated software-defined network in the data center.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+          <div class="font-extrabold text-amber-900 mb-1">NAT Mode → Cloud Private Subnet + NAT Gateway</div>
+          <p class="text-slate-600 leading-relaxed">
+            Backend servers need internet access to download security updates, but must stay hidden from hackers. Cloud engineers put them in a <strong>Private Subnet</strong> behind a <strong>NAT Gateway</strong>—the exact same idea as VirtualBox NAT!
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5">
+          <div class="font-extrabold text-blue-900 mb-1">Bridged Mode → Cloud Public Subnet + Public IP</div>
+          <p class="text-slate-600 leading-relaxed">
+            Web servers that anyone on the internet needs to visit are placed in a <strong>Public Subnet</strong> with a real <strong>Public IP</strong>—just like Bridged mode gives your VM a real IP on your Wi-Fi network.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+          <div class="font-extrabold text-emerald-900 mb-1">Internal / Host-Only → Cloud Isolated Private Subnet</div>
+          <p class="text-slate-600 leading-relaxed">
+            Sensitive databases (like banking or hospital records) never touch the public internet. They live in an <strong>Isolated Private Subnet</strong> where only authorized internal VMs can talk to them.
+          </p>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModals()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+          Got It, Back to Lab
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 2: CHEAT SHEET & QUIZ                                               -->
+  <!-- ========================================================================= -->
+  <div id="modal-study" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 pt-5 pb-3 border-b border-slate-200 bg-slate-50">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">VM Networking Cheat Sheet &amp; Quick Quiz</h3>
+            <p class="text-xs text-slate-500">Compare all 4 modes at a glance and test your knowledge</p>
+          </div>
+          <button onclick="closeModals()" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500 font-bold">✕</button>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="switchStudyTab('table')" id="study-tab-table" class="px-4 py-2 rounded-xl text-xs font-bold transition">Comparison Table</button>
+          <button onclick="switchStudyTab('quiz')" id="study-tab-quiz" class="px-4 py-2 rounded-xl text-xs font-bold transition">3-Question Quiz</button>
+        </div>
+      </div>
+
+      <div class="p-6 overflow-y-auto flex-1">
+        <!-- TAB 1: COMPARISON TABLE -->
+        <div id="study-pane-table">
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-extrabold text-slate-700">Mode</th>
+                  <th class="py-2.5 px-3 font-extrabold text-slate-700">VM → Internet</th>
+                  <th class="py-2.5 px-3 font-extrabold text-slate-700">VM ↔ VM</th>
+                  <th class="py-2.5 px-3 font-extrabold text-slate-700">Host → VM</th>
+                  <th class="py-2.5 px-3 font-extrabold text-slate-700">LAN → VM</th>
+                  <th class="py-2.5 px-3 font-extrabold text-slate-700">Best Use Case</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="py-2.5 px-3 font-bold text-amber-800 bg-amber-50/40">1. NAT</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3">❌ No</td>
+                  <td class="py-2.5 px-3">🔑 Port Fwd</td>
+                  <td class="py-2.5 px-3">🔑 Port Fwd</td>
+                  <td class="py-2.5 px-3 text-slate-600">Default internet access while hiding the VM</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-3 font-bold text-blue-800 bg-blue-50/40">2. Bridged</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3 text-slate-600">Hosting servers reachable on your Wi-Fi/LAN</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-3 font-bold text-purple-800 bg-purple-50/40">3. Host-Only</td>
+                  <td class="py-2.5 px-3">❌ No</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3">❌ No</td>
+                  <td class="py-2.5 px-3 text-slate-600">Private dev/SSH lab between laptop &amp; VMs</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-3 font-bold text-emerald-800 bg-emerald-50/40">4. Internal</td>
+                  <td class="py-2.5 px-3">❌ No</td>
+                  <td class="py-2.5 px-3">✅ Yes</td>
+                  <td class="py-2.5 px-3">❌ No</td>
+                  <td class="py-2.5 px-3">❌ No</td>
+                  <td class="py-2.5 px-3 text-slate-600">Air-gapped malware analysis or isolated clusters</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: 3-QUESTION QUIZ -->
+        <div id="study-pane-quiz" class="hidden space-y-4">
+          <!-- Q1 -->
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+            <p class="text-xs font-extrabold text-slate-800 mb-2.5">
+              1. You want to run a web server inside a VM so classmates on the same campus Wi-Fi can open it in their browser. Which mode should you pick?
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="checkQuiz(1, 'nat')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">NAT</button>
+              <button onclick="checkQuiz(1, 'bridged')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Bridged Adapter</button>
+              <button onclick="checkQuiz(1, 'hostonly')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Host-Only</button>
+            </div>
+            <div id="qfb-1" class="hidden mt-2.5 text-xs rounded-lg p-2.5 font-semibold"></div>
+          </div>
+
+          <!-- Q2 -->
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+            <p class="text-xs font-extrabold text-slate-800 mb-2.5">
+              2. You want to safely analyze a suspicious file inside two VMs without risking your Host laptop or the internet. Which mode?
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="checkQuiz(2, 'bridged')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Bridged Adapter</button>
+              <button onclick="checkQuiz(2, 'hostonly')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Host-Only</button>
+              <button onclick="checkQuiz(2, 'internal')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Internal Network</button>
+            </div>
+            <div id="qfb-2" class="hidden mt-2.5 text-xs rounded-lg p-2.5 font-semibold"></div>
+          </div>
+
+          <!-- Q3 -->
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+            <p class="text-xs font-extrabold text-slate-800 mb-2.5">
+              3. By default in VirtualBox NAT mode, your VM can browse Google, but your Host laptop cannot SSH into it. How do you allow SSH without leaving NAT mode?
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="checkQuiz(3, 'portfwd')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Configure Port Forwarding</button>
+              <button onclick="checkQuiz(3, 'reboot')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-purple-400 text-xs font-bold text-slate-700">Restart the Router</button>
+            </div>
+            <div id="qfb-3" class="hidden mt-2.5 text-xs rounded-lg p-2.5 font-semibold"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModals()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          Back to Lab
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT SIMULATION & SVG ANIMATION ENGINE                              -->
+  <!-- ========================================================================= -->
+  <script>
+    // Mode Configurations
+    const MODES = {
+      nat: {
+        name: '1. NAT (Default)',
+        subtitle: 'NAT Mode: Each VM sits behind its own private Virtual NAT Router',
+        vm1Ip: '10.0.2.15',
+        vm2Ip: '10.0.2.15',
+        hostIp: '192.168.1.100',
+        hostSub: 'Windows 11 Wi-Fi / Ethernet',
+        vswitchTitle: '🔀 Virtual NAT Router (10.0.2.2)',
+        vswitchDesc: 'Translates VM IP → Host IP for internet; blocks incoming traffic',
+        vswitchClasses: 'bg-amber-50 border-amber-400 text-amber-950',
+        showNatBubbleNote: true,
+        activeCables: ['vm1-vswitch', 'vm2-vswitch', 'vswitch-host', 'host-router', 'router-friend', 'router-internet'],
+      },
+      bridged: {
+        name: '2. Bridged Adapter',
+        subtitle: 'Bridged Mode: Virtual Bridge connects VMs directly to your real Wi-Fi Router',
+        vm1Ip: '192.168.1.105',
+        vm2Ip: '192.168.1.106',
+        hostIp: '192.168.1.100',
+        hostSub: 'Shared Physical Wi-Fi NIC (Bridge)',
+        vswitchTitle: '🌉 Virtual Bridge (Direct to Wi-Fi)',
+        vswitchDesc: 'Passes VM traffic straight to your real router so VMs get real LAN IPs',
+        vswitchClasses: 'bg-blue-50 border-blue-400 text-blue-950',
+        showNatBubbleNote: false,
+        activeCables: ['vm1-vswitch', 'vm2-vswitch', 'vswitch-host', 'host-router', 'router-friend', 'router-internet'],
+      },
+      hostonly: {
+        name: '3. Host-Only',
+        subtitle: 'Host-Only Mode: Private virtual switch connects VMs and your Host Laptop only',
+        vm1Ip: '192.168.56.101',
+        vm2Ip: '192.168.56.102',
+        hostIp: '192.168.56.1',
+        hostSub: 'Host-Only Virtual Adapter (No Wi-Fi Exit)',
+        vswitchTitle: '🔒 Host-Only Virtual Switch (192.168.56.1)',
+        vswitchDesc: 'Connects VMs and Host Laptop privately — disconnected from Wi-Fi & Internet',
+        vswitchClasses: 'bg-purple-50 border-purple-400 text-purple-950',
+        showNatBubbleNote: false,
+        activeCables: ['vm1-vswitch', 'vm2-vswitch', 'vswitch-host', 'router-friend', 'router-internet'],
+      },
+      internal: {
+        name: '4. Internal Network',
+        subtitle: 'Internal Mode: Air-gapped switch — VMs can only talk to each other',
+        vm1Ip: '10.10.10.11',
+        vm2Ip: '10.10.10.12',
+        hostIp: '192.168.1.100',
+        hostSub: 'Disconnected from Internal Switch',
+        vswitchTitle: '🛡️ Isolated Internal Switch (No Exit)',
+        vswitchDesc: '100% air-gapped virtual switch — neither Host OS nor Internet can reach inside',
+        vswitchClasses: 'bg-emerald-50 border-emerald-400 text-emerald-950',
+        showNatBubbleNote: false,
+        activeCables: ['vm1-vswitch', 'vm2-vswitch', 'host-router', 'router-friend', 'router-internet'],
+      },
+    };
+
+    // Application State
+    let currentMode = 'nat';
+    let portForwarding = false;
+    let isAnimating = false;
+    let animFrameId = null;
+
+    // =========================================================================
+    // Mode Selection & Port Forwarding
+    // =========================================================================
+
+    function selectMode(modeKey) {
+      cancelAnimation();
+      currentMode = modeKey;
+      const cfg = MODES[modeKey];
+
+      // Update Mode Tabs styling
+      Object.keys(MODES).forEach(k => {
+        const btn = document.getElementById(`mode-tab-${k}`);
+        if (k === modeKey) {
+          btn.className = 'mode-tab text-left px-3.5 py-2.5 rounded-xl border-2 bg-slate-900 text-white border-slate-900 shadow-sm transition';
+        } else {
+          btn.className = 'mode-tab text-left px-3.5 py-2.5 rounded-xl border-2 bg-white text-slate-700 border-slate-200 hover:border-purple-300 hover:bg-purple-50/40 transition';
+        }
+      });
+
+      // Show/Hide NAT Port Forwarding toggle
+      document.getElementById('nat-portfwd-box').classList.toggle('hidden', modeKey !== 'nat');
+
+      // Update Topology Labels & IPs
+      document.getElementById('topology-subtitle').textContent = cfg.subtitle;
+      document.getElementById('ip-vm1').textContent = cfg.vm1Ip;
+      document.getElementById('ip-vm2').textContent = cfg.vm2Ip;
+      document.getElementById('ip-host').textContent = cfg.hostIp;
+      document.getElementById('host-sublabel').textContent = cfg.hostSub;
+      document.getElementById('nat-bubble-note').classList.toggle('hidden', !cfg.showNatBubbleNote);
+
+      const vsw = document.getElementById('node-vswitch');
+      vsw.className = `node-card w-full sm:w-3/4 rounded-xl border-2 px-4 py-2.5 shadow-sm text-center ${cfg.vswitchClasses}`;
+      document.getElementById('vswitch-title').textContent = cfg.vswitchTitle;
+      document.getElementById('vswitch-desc').textContent = cfg.vswitchDesc;
+
+      updateScorecard();
+      drawCables();
+
+      setNarrator(
+        'READY',
+        `Switched to <strong>${cfg.name}</strong>. Click any of the 4 connection test buttons above to trace how packets behave in this mode.`,
+        '—', '—', null
+      );
+    }
+
+    function togglePortForwarding() {
+      portForwarding = document.getElementById('portfwd-toggle').checked;
+      updateScorecard();
+      setNarrator(
+        'READY',
+        portForwarding
+          ? '<strong>NAT Port Forwarding Enabled!</strong> Traffic sent to your Host Laptop on port <code>:8080</code> will now be forwarded directly into VM 1 on port <code>:80</code>.'
+          : '<strong>NAT Port Forwarding Disabled.</strong> Incoming connections to VM 1 are blocked again by the Virtual NAT Router.',
+        '—', '—', null
+      );
+    }
+
+    function updateScorecard() {
+      const scores = {
+        nat: {
+          internet: '✅ Allowed',
+          vm2vm:    '❌ Blocked',
+          host:     portForwarding ? '🔑 Port Fwd' : '❌ Blocked',
+          lan:      portForwarding ? '🔑 Port Fwd' : '❌ Blocked',
+        },
+        bridged: {
+          internet: '✅ Allowed',
+          vm2vm:    '✅ Allowed',
+          host:     '✅ Allowed',
+          lan:      '✅ Allowed',
+        },
+        hostonly: {
+          internet: '❌ Blocked',
+          vm2vm:    '✅ Allowed',
+          host:     '✅ Allowed',
+          lan:      '❌ Blocked',
+        },
+        internal: {
+          internet: '❌ Blocked',
+          vm2vm:    '✅ Allowed',
+          host:     '❌ Blocked',
+          lan:      '❌ Blocked',
+        },
+      }[currentMode];
+
+      const setPill = (id, val) => {
+        const el = document.getElementById(id);
+        el.textContent = val;
+        if (val.includes('Allowed')) el.className = 'font-bold text-emerald-700';
+        else if (val.includes('Port Fwd')) el.className = 'font-bold text-amber-700';
+        else el.className = 'font-bold text-rose-600';
+      };
+
+      setPill('score-internet', scores.internet);
+      setPill('score-vm2vm', scores.vm2vm);
+      setPill('score-host', scores.host);
+      setPill('score-lan', scores.lan);
+    }
+
+    // =========================================================================
+    // SVG Coordinate Calculation & Cable Drawing
+    // =========================================================================
+
+    function getNodeCenter(nodeId) {
+      const stage = document.getElementById('topology-stage').getBoundingClientRect();
+      const el = document.getElementById(nodeId).getBoundingClientRect();
+      return {
+        x: el.left - stage.left + el.width / 2,
+        y: el.top - stage.top + el.height / 2,
+      };
+    }
+
+    const CABLE_DEFS = [
+      { id: 'vm1-vswitch',     from: 'node-vm1',    to: 'node-vswitch' },
+      { id: 'vm2-vswitch',     from: 'node-vm2',    to: 'node-vswitch' },
+      { id: 'vswitch-host',    from: 'node-vswitch', to: 'node-host' },
+      { id: 'host-router',     from: 'node-host',   to: 'node-router' },
+      { id: 'router-friend',   from: 'node-router', to: 'node-friend' },
+      { id: 'router-internet', from: 'node-router', to: 'node-internet' },
+    ];
+
+    function drawCables() {
+      const svgGroup = document.getElementById('svg-cables');
+      const activeList = MODES[currentMode].activeCables;
+
+      svgGroup.innerHTML = CABLE_DEFS.map(c => {
+        const p1 = getNodeCenter(c.from);
+        const p2 = getNodeCenter(c.to);
+        const isActive = activeList.includes(c.id);
+        const stroke = isActive ? '#10b981' : '#cbd5e1';
+        const dash = isActive ? '' : 'stroke-dasharray="5 5"';
+        const width = isActive ? 3 : 2;
+        return `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${stroke}" stroke-width="${width}" ${dash} stroke-linecap="round" class="cable-line" />`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // Packet Testing & Hop-by-Hop Animation Engine
+    // =========================================================================
+
+    function runTest(testKey) {
+      cancelAnimation();
+      const cfg = MODES[currentMode];
+      let outcome = null;
+
+      // Determine exact route, success/block, IPs, and beginner explanation
+      if (testKey === 'vm1-internet') {
+        if (currentMode === 'nat') {
+          outcome = {
+            delivered: true,
+            hops: ['node-vm1', 'node-vswitch', 'node-host', 'node-router', 'node-internet'],
+            natHopIndex: 1,
+            src: `${cfg.vm1Ip}`,
+            dst: 'google.com (142.250.x.x)',
+            natNote: 'NAT translates 10.0.2.15 → 192.168.1.100 (Host IP) before sending to your router.',
+            text: '<strong>Packet Delivered!</strong> VirtualBox\'s NAT Router disguised VM 1\'s private IP as your laptop\'s IP so Google could reply safely.',
+          };
+        } else if (currentMode === 'bridged') {
+          outcome = {
+            delivered: true,
+            hops: ['node-vm1', 'node-vswitch', 'node-host', 'node-router', 'node-internet'],
+            src: cfg.vm1Ip,
+            dst: 'google.com (142.250.x.x)',
+            natNote: null,
+            text: '<strong>Packet Delivered!</strong> In Bridged mode, VM 1 talks directly to your real Wi-Fi Router as its own independent device on the network.',
+          };
+        } else if (currentMode === 'hostonly') {
+          outcome = {
+            delivered: false,
+            hops: ['node-vm1', 'node-vswitch', 'node-host'],
+            blockAt: 'node-host',
+            src: cfg.vm1Ip,
+            dst: 'google.com (142.250.x.x)',
+            natNote: null,
+            text: '<strong>Packet Blocked!</strong> Host-Only mode has no bridge to your physical Wi-Fi adapter, so VMs cannot reach the internet.',
+          };
+        } else {
+          outcome = {
+            delivered: false,
+            hops: ['node-vm1', 'node-vswitch'],
+            blockAt: 'node-vswitch',
+            src: cfg.vm1Ip,
+            dst: 'google.com (142.250.x.x)',
+            natNote: null,
+            text: '<strong>Packet Blocked!</strong> Internal Network is completely air-gapped—the switch has no exit to your Host OS or the internet.',
+          };
+        }
+      } else if (testKey === 'vm1-vm2') {
+        if (currentMode === 'nat') {
+          outcome = {
+            delivered: false,
+            hops: ['node-vm1', 'node-vswitch'],
+            blockAt: 'node-vswitch',
+            src: '10.0.2.15 (VM 1)',
+            dst: '10.0.2.15 (VM 2)',
+            natNote: 'In default NAT mode, each VM gets its own isolated bubble with the exact same IP (10.0.2.15).',
+            text: '<strong>Packet Blocked!</strong> Because VM 1 and VM 2 sit in separate NAT bubbles (both with IP 10.0.2.15), they cannot see or ping each other.',
+          };
+        } else {
+          outcome = {
+            delivered: true,
+            hops: ['node-vm1', 'node-vswitch', 'node-vm2'],
+            src: cfg.vm1Ip,
+            dst: cfg.vm2Ip,
+            natNote: null,
+            text: `<strong>Packet Delivered!</strong> Both VMs share the same virtual switch and have unique IPs (${cfg.vm1Ip} ↔ ${cfg.vm2Ip}), so SSH and Ping work instantly.`,
+          };
+        }
+      } else if (testKey === 'host-vm1') {
+        if (currentMode === 'nat') {
+          if (portForwarding) {
+            outcome = {
+              delivered: true,
+              hops: ['node-host', 'node-vswitch', 'node-vm1'],
+              natHopIndex: 1,
+              src: '192.168.1.100 (Host)',
+              dst: 'localhost:8080 → 10.0.2.15:80',
+              natNote: 'Port Forwarding translates Host :8080 → VM 1 (10.0.2.15 :80).',
+              text: '<strong>Packet Delivered via Port Forwarding!</strong> VirtualBox caught your request to port 8080 and forwarded it straight into VM 1\'s web server.',
+            };
+          } else {
+            outcome = {
+              delivered: false,
+              hops: ['node-host', 'node-vswitch'],
+              blockAt: 'node-vswitch',
+              src: '192.168.1.100 (Host)',
+              dst: '10.0.2.15:80 (VM 1)',
+              natNote: 'NAT Router blocks unsolicited incoming traffic by default.',
+              text: '<strong>Packet Blocked!</strong> VM 1 is hidden behind the NAT Router. Turn on the amber "NAT Port Forwarding" switch above to let your Host reach VM 1!',
+            };
+          }
+        } else if (currentMode === 'bridged' || currentMode === 'hostonly') {
+          outcome = {
+            delivered: true,
+            hops: ['node-host', 'node-vswitch', 'node-vm1'],
+            src: cfg.hostIp,
+            dst: `${cfg.vm1Ip}:80`,
+            natNote: null,
+            text: `<strong>Packet Delivered!</strong> Your Host Laptop (${cfg.hostIp}) is on the same network as VM 1 (${cfg.vm1Ip}), so it can open VM 1\'s web server directly.`,
+          };
+        } else {
+          outcome = {
+            delivered: false,
+            hops: ['node-host', 'node-vswitch'],
+            blockAt: 'node-vswitch',
+            src: '192.168.1.100 (Host)',
+            dst: '10.10.10.11:80 (VM 1)',
+            natNote: null,
+            text: '<strong>Packet Blocked!</strong> In Internal Network mode, even your own Host Laptop is disconnected from the VMs for maximum isolation.',
+          };
+        }
+      } else if (testKey === 'friend-vm1') {
+        if (currentMode === 'nat') {
+          if (portForwarding) {
+            outcome = {
+              delivered: true,
+              hops: ['node-friend', 'node-router', 'node-host', 'node-vswitch', 'node-vm1'],
+              natHopIndex: 3,
+              src: '192.168.1.120 (Friend)',
+              dst: '192.168.1.100:8080 → 10.0.2.15:80',
+              natNote: 'Port Forwarding translates 192.168.1.100:8080 → VM 1 (10.0.2.15:80).',
+              text: '<strong>Packet Delivered via Port Forwarding!</strong> Your friend connected to your laptop\'s IP on port 8080, and VirtualBox forwarded it to VM 1.',
+            };
+          } else {
+            outcome = {
+              delivered: false,
+              hops: ['node-friend', 'node-router', 'node-host', 'node-vswitch'],
+              blockAt: 'node-vswitch',
+              src: '192.168.1.120 (Friend)',
+              dst: '10.0.2.15:80 (VM 1)',
+              natNote: 'NAT Router hides VM 1 from everyone on your Wi-Fi.',
+              text: '<strong>Packet Blocked!</strong> Your friend on the same Wi-Fi cannot see VM 1 because it is hidden behind NAT. Enable Port Forwarding or switch to Bridged mode!',
+            };
+          }
+        } else if (currentMode === 'bridged') {
+          outcome = {
+            delivered: true,
+            hops: ['node-friend', 'node-router', 'node-host', 'node-vswitch', 'node-vm1'],
+            src: '192.168.1.120 (Friend)',
+            dst: `${cfg.vm1Ip}:80`,
+            natNote: null,
+            text: '<strong>Packet Delivered!</strong> Because Bridged mode gave VM 1 a real LAN IP (192.168.1.105), your friend on the same Wi-Fi can visit it directly.',
+          };
+        } else {
+          outcome = {
+            delivered: false,
+            hops: ['node-friend', 'node-router', 'node-host'],
+            blockAt: 'node-host',
+            src: '192.168.1.120 (Friend)',
+            dst: `${cfg.vm1Ip}:80`,
+            natNote: null,
+            text: `<strong>Packet Blocked!</strong> ${cfg.name} keeps VMs completely hidden from your campus/home Wi-Fi router, so external laptops cannot reach VM 1.`,
+          };
+        }
+      }
+
+      animatePacket(outcome);
+    }
+
+    function animatePacket(outcome) {
+      isAnimating = true;
+      document.getElementById('sending-indicator').classList.remove('hidden');
+
+      const points = outcome.hops.map(getNodeCenter);
+      const packetGroup = document.getElementById('svg-packets');
+      const color = outcome.delivered ? '#10b981' : '#f43f5e';
+
+      packetGroup.innerHTML = `<circle id="active-packet" cx="${points[0].x}" cy="${points[0].y}" r="8" fill="${color}" stroke="#ffffff" stroke-width="2.5" filter="url(#packetGlow)" />`;
+      const circle = document.getElementById('active-packet');
+
+      const segmentDuration = 420; // ms per hop
+      const totalSegments = points.length - 1;
+      const startTime = performance.now();
+      let natFlashed = false;
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const totalDuration = totalSegments * segmentDuration;
+        const progress = Math.min(elapsed / totalDuration, 1);
+
+        const segFloat = progress * totalSegments;
+        const segIdx = Math.min(Math.floor(segFloat), totalSegments - 1);
+        const segT = segFloat - segIdx;
+
+        const p1 = points[segIdx];
+        const p2 = points[segIdx + 1];
+        const x = p1.x + (p2.x - p1.x) * segT;
+        const y = p1.y + (p2.y - p1.y) * segT;
+
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+
+        // Flash amber "IP Translated!" badge when passing NAT router
+        if (outcome.natHopIndex !== undefined && !natFlashed && segIdx >= outcome.natHopIndex) {
+          natFlashed = true;
+          circle.setAttribute('fill', '#f59e0b');
+          const natPt = points[outcome.natHopIndex];
+          spawnFloatingBadge(natPt.x, natPt.y - 28, '⚡ IP Translated!', 'bg-amber-500 text-white border-amber-600');
+        }
+
+        if (progress < 1) {
+          animFrameId = requestAnimationFrame(step);
+        } else {
+          // Finish animation
+          if (!outcome.delivered) {
+            const endPt = points[points.length - 1];
+            spawnFloatingBadge(endPt.x, endPt.y - 26, '🛡️ BLOCKED', 'bg-rose-600 text-white border-rose-700');
+          } else {
+            const endPt = points[points.length - 1];
+            spawnFloatingBadge(endPt.x, endPt.y - 26, '✅ DELIVERED', 'bg-emerald-600 text-white border-emerald-700');
+          }
+
+          setNarrator(
+            outcome.delivered ? 'DELIVERED' : 'BLOCKED',
+            outcome.text,
+            outcome.src,
+            outcome.dst,
+            outcome.natNote
+          );
+
+          setTimeout(() => {
+            packetGroup.innerHTML = '';
+            document.getElementById('sending-indicator').classList.add('hidden');
+            isAnimating = false;
+          }, 650);
+        }
+      }
+
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function cancelAnimation() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      document.getElementById('svg-packets').innerHTML = '';
+      document.getElementById('floating-badges').innerHTML = '';
+      document.getElementById('sending-indicator').classList.add('hidden');
+      isAnimating = false;
+    }
+
+    function spawnFloatingBadge(x, y, text, colorClasses) {
+      const container = document.getElementById('floating-badges');
+      const el = document.createElement('div');
+      el.className = `floating-badge-anim absolute px-2.5 py-1 rounded-full text-[11px] font-extrabold border shadow-md whitespace-nowrap ${colorClasses}`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 1650);
+    }
+
+    function setNarrator(status, htmlText, src, dst, natNote) {
+      const card = document.getElementById('narrator-card');
+      const badge = document.getElementById('narrator-status');
+      badge.textContent = status;
+
+      if (status === 'DELIVERED') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+        card.className = 'rounded-2xl bg-white border-2 border-emerald-300 shadow-sm p-4 sm:p-5 transition-all';
+      } else if (status === 'BLOCKED') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        card.className = 'rounded-2xl bg-white border-2 border-rose-300 shadow-sm p-4 sm:p-5 transition-all';
+      } else {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        card.className = 'rounded-2xl bg-white border-2 border-slate-200 shadow-sm p-4 sm:p-5 transition-all';
+      }
+
+      document.getElementById('narrator-text').innerHTML = htmlText;
+      document.getElementById('pkt-src').textContent = src;
+      document.getElementById('pkt-dst').textContent = dst;
+
+      const natRow = document.getElementById('pkt-nat-row');
+      if (natNote) {
+        natRow.textContent = `⚡ ${natNote}`;
+        natRow.classList.remove('hidden');
+      } else {
+        natRow.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // Modals & Quiz Logic
+    // =========================================================================
+
+    function openModal(which) {
+      closeModals();
+      if (which === 'cloud') {
+        document.getElementById('modal-cloud').classList.remove('hidden');
+      } else {
+        document.getElementById('modal-study').classList.remove('hidden');
+        switchStudyTab('table');
+      }
+    }
+
+    function closeModals() {
+      document.getElementById('modal-cloud').classList.add('hidden');
+      document.getElementById('modal-study').classList.add('hidden');
+    }
+
+    function switchStudyTab(tab) {
+      const tPane = document.getElementById('study-pane-table');
+      const qPane = document.getElementById('study-pane-quiz');
+      const tBtn  = document.getElementById('study-tab-table');
+      const qBtn  = document.getElementById('study-tab-quiz');
+
+      if (tab === 'table') {
+        tPane.classList.remove('hidden');
+        qPane.classList.add('hidden');
+        tBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-sm transition';
+        qBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+      } else {
+        qPane.classList.remove('hidden');
+        tPane.classList.add('hidden');
+        qBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-sm transition';
+        tBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+      }
+    }
+
+    function checkQuiz(qNum, ans) {
+      const key = {
+        1: {
+          correct: 'bridged',
+          ok: '✓ Correct! Bridged Adapter gives your VM a real IP on the campus Wi-Fi so classmates can open your web server directly.',
+          no: '✗ Not quite! In NAT or Host-Only mode, classmates on the same Wi-Fi cannot reach your VM directly. Use Bridged Adapter!',
+        },
+        2: {
+          correct: 'internal',
+          ok: '✓ Correct! Internal Network creates a 100% air-gapped switch between VMs, protecting both your Host laptop and the internet.',
+          no: '✗ Not quite! Bridged and Host-Only still allow connections to your Host laptop or LAN. Internal Network is the safest air-gapped choice.',
+        },
+        3: {
+          correct: 'portfwd',
+          ok: '✓ Correct! Port Forwarding lets you map a port on your Host laptop (like :2222 or :8080) straight into the VM while staying safely in NAT mode.',
+          no: '✗ Not quite! Restarting the router won\'t open VirtualBox\'s NAT firewall. Configuring Port Forwarding solves this cleanly.',
+        },
+      }[qNum];
+
+      const fb = document.getElementById(`qfb-${qNum}`);
+      const isRight = ans === key.correct;
+      fb.textContent = isRight ? key.ok : key.no;
+      fb.className = `mt-2.5 text-xs rounded-lg p-2.5 font-semibold border ${
+        isRight ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+      }`;
+      fb.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // Initialize & Keep SVG Cables Responsive
+    // =========================================================================
+
+    window.addEventListener('DOMContentLoaded', () => {
+      selectMode('nat');
+      const stage = document.getElementById('topology-stage');
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => drawCables()).observe(stage);
+      }
+      window.addEventListener('resize', drawCables);
+    });
+  </script>
+</body>
+</html>
